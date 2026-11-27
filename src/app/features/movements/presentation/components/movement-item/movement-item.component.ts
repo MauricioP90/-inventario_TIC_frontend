@@ -1,7 +1,9 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Movement, MovementStatus, MovementType } from '../../../domain/models/movement.model';
+import { Movement, MovementStatus } from '../../../domain/models/movement.model';
 import { MovementTypePipe } from '../../../../../shared/pipes/movement-type.pipe';
+import { RoleService } from '../../../../../core/auth/services/role.service';
+import { getMovementStatusBadge, getMovementTypeBadgeClass } from '../../helpers/movement-ui.helpers';
 
 @Component({
   selector: 'app-movement-item',
@@ -42,24 +44,44 @@ import { MovementTypePipe } from '../../../../../shared/pipes/movement-type.pipe
       </div>
 
       <!-- Info Adicional -->
-      <div class="grid grid-cols-2 gap-4 mb-6 py-3 border-y border-slate-50">
+      <div class="grid grid-cols-2 gap-4 mb-5 py-3 border-y border-slate-50">
         <div>
           @if (movement.type === 'SIM_TRASLADO') {
-            <p class="text-[10px] text-slate-400 uppercase font-bold">SIM Cards</p>
-            <p class="text-xs font-bold text-slate-700 flex items-center gap-1">
-              <svg class="w-3 h-3 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              {{ movement.simCardIds?.length || 0 }} chips
+            <p class="text-[10px] text-slate-400 uppercase font-bold mb-1">
+              SIM Cards ({{ movement.simCards?.length || movement.simCardIds?.length || 0 }} chips)
             </p>
+            <div class="flex flex-wrap gap-1">
+              @for (sim of (movement.simCards || []).slice(0, 2); track sim.id) {
+                <span class="px-1.5 py-0.5 bg-purple-50 text-purple-800 border border-purple-200 rounded font-mono text-[10px] font-bold">
+                  {{ sim.numero }}
+                </span>
+              }
+              @if ((movement.simCards?.length || 0) > 2) {
+                <span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-bold">
+                  +{{ (movement.simCards?.length || 0) - 2 }}
+                </span>
+              }
+            </div>
           } @else {
-            <p class="text-[10px] text-slate-400 uppercase font-bold">Activos</p>
-            <p class="text-xs font-bold text-slate-700 flex items-center gap-1">
-              <svg class="w-3 h-3 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              {{ movement.activoIds.length }} equipos
+            <p class="text-[10px] text-slate-400 uppercase font-bold mb-1">
+              Activos ({{ movement.activos?.length || movement.activoIds.length }} equipos)
             </p>
+            <div class="flex flex-wrap gap-1">
+              @for (act of (movement.activos || []).slice(0, 2); track act.id) {
+                <span class="px-1.5 py-0.5 bg-slate-100 text-slate-800 border border-slate-200 rounded font-mono text-[10px] font-bold">
+                  {{ act.placa }}
+                </span>
+              }
+              @if ((movement.activos?.length || 0) > 2) {
+                <span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded text-[10px] font-bold">
+                  +{{ (movement.activos?.length || 0) - 2 }}
+                </span>
+              }
+            </div>
           }
         </div>
         <div>
-          <p class="text-[10px] text-slate-400 uppercase font-bold">Estado</p>
+          <p class="text-[10px] text-slate-400 uppercase font-bold mb-1">Estado</p>
           <span [class]="statusClass">{{ statusLabel }}</span>
         </div>
       </div>
@@ -117,12 +139,25 @@ import { MovementTypePipe } from '../../../../../shared/pipes/movement-type.pipe
       <div class="space-y-2.5 pt-2 border-t border-slate-100">
         <!-- Fila 1: Acción Operativa Principal -->
         @if (movement.status === 'PENDING') {
-          <button (click)="onDispatch.emit(movement)"
-                  class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-indigo-200/50 flex items-center justify-center gap-2 cursor-pointer">
-            <span>🚛</span> Despachar Traslado
-          </button>
+          @if (movement.type === 'HURTO_PERDIDA') {
+            @if (roleService.canApproveBaja()) {
+              <button (click)="onReceive.emit(movement)"
+                      class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-rose-200/50 flex items-center justify-center gap-2 cursor-pointer">
+                <span>🛡️</span> Aprobar Baja Definitiva por Hurto
+              </button>
+            } @else {
+              <div class="w-full py-2 px-3 bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1.5">
+                <span>⏳</span> Pendiente Aprobación de Baja (Admin)
+              </div>
+            }
+          } @else if (roleService.canRegisterMovement()) {
+            <button (click)="onDispatch.emit(movement)"
+                    class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-indigo-200/50 flex items-center justify-center gap-2 cursor-pointer">
+              <span>🚛</span> Despachar Traslado
+            </button>
+          }
         }
-        @if (movement.status === 'EN_TRANSIT') {
+        @if (movement.status === 'EN_TRANSIT' && roleService.canRegisterMovement()) {
           <button (click)="onReceive.emit(movement)"
                   class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-emerald-200/50 flex items-center justify-center gap-2 cursor-pointer">
             <span>📦</span> Confirmar Recepción
@@ -157,10 +192,12 @@ import { MovementTypePipe } from '../../../../../shared/pipes/movement-type.pipe
                     class="py-2 px-1 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold rounded-xl border border-slate-200 transition-all flex items-center justify-center gap-1 cursor-pointer truncate">
               <span>🗺️</span> Ruta
             </button>
-            <button (click)="onCancel.emit(movement)" title="Anular este traslado por error de digitación"
-                    class="py-2 px-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold rounded-xl border border-rose-200/70 transition-all flex items-center justify-center gap-1 cursor-pointer truncate">
-              <span>🚫</span> Anular
-            </button>
+            @if (roleService.canCancelMovement()) {
+              <button (click)="onCancel.emit(movement)" title="Anular este traslado por error de digitación"
+                      class="py-2 px-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold rounded-xl border border-rose-200/70 transition-all flex items-center justify-center gap-1 cursor-pointer truncate">
+                <span>🚫</span> Anular
+              </button>
+            }
           </div>
         } @else {
           <div class="grid grid-cols-3 gap-1.5">
@@ -184,6 +221,7 @@ import { MovementTypePipe } from '../../../../../shared/pipes/movement-type.pipe
   styles: []
 })
 export class MovementItemComponent {
+  public roleService = inject(RoleService);
   @Input({ required: true }) movement!: Movement;
   @Output() onDispatch = new EventEmitter<Movement>();
   @Output() onReceive = new EventEmitter<Movement>();
@@ -194,30 +232,14 @@ export class MovementItemComponent {
   @Output() onAttachDocument = new EventEmitter<Movement>();
 
   get typeBadgeClass(): string {
-    if (this.movement.type === MovementType.RETURN_BY_REJECTION || this.movement.type === MovementType.DISPOSAL || this.movement.type === MovementType.THEFT_LOSS || this.movement.type === 'HURTO_PERDIDA') {
-      return 'text-rose-600 bg-rose-50 border border-rose-100 font-bold';
-    }
-    return 'text-indigo-500 bg-indigo-50 border border-indigo-50';
+    return getMovementTypeBadgeClass(this.movement.type);
   }
 
   get statusLabel(): string {
-    const labels: Record<string, string> = {
-      [MovementStatus.PENDING]: 'Pendiente',
-      [MovementStatus.EN_TRANSIT]: 'En Tránsito',
-      [MovementStatus.RECEIVED]: 'Recibido',
-      [MovementStatus.CANCELLED]: 'Anulado',
-    };
-    return labels[this.movement.status] ?? this.movement.status;
+    return getMovementStatusBadge(this.movement).label;
   }
 
   get statusClass(): string {
-    const base = 'text-[10px] font-bold px-2 py-0.5 rounded-full ';
-    const classes: Record<string, string> = {
-      [MovementStatus.PENDING]: base + 'bg-amber-100 text-amber-700 border border-amber-200',
-      [MovementStatus.EN_TRANSIT]: base + 'bg-blue-100 text-blue-700 border border-blue-200',
-      [MovementStatus.RECEIVED]: base + 'bg-emerald-100 text-emerald-700 border border-emerald-200',
-      [MovementStatus.CANCELLED]: base + 'bg-rose-100 text-rose-700 border border-rose-200',
-    };
-    return classes[this.movement.status] ?? base + 'bg-slate-100 text-slate-500';
+    return 'text-[10px] font-bold px-2 py-0.5 rounded-full ' + getMovementStatusBadge(this.movement).classes;
   }
 }

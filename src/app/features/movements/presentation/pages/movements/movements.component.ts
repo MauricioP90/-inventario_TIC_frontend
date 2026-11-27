@@ -11,8 +11,11 @@ import { DispatchMovementUseCase } from '../../../application/use-cases/dispatch
 import { ReceiveMovementUseCase } from '../../../application/use-cases/receive-movement.use-case';
 import { RejectMovementUseCase } from '../../../application/use-cases/reject-movement.use-case';
 import { CancelMovementUseCase } from '../../../application/use-cases/cancel-movement.use-case';
-import { Movement, MOVEMENT_TYPE_LABELS } from '../../../domain/models/movement.model';
+import { Movement, MOVEMENT_TYPE_LABELS, MovementStatus, MovementType } from '../../../domain/models/movement.model';
 import { MovementItemComponent } from '../../components/movement-item/movement-item.component';
+import { MovementTableComponent } from '../../components/movement-table/movement-table.component';
+import { MovementFilterBarComponent } from '../../components/movement-filter-bar/movement-filter-bar.component';
+import { MovementPaginationComponent } from '../../components/movement-pagination/movement-pagination.component';
 import { MovementDocumentModalComponent } from '../../components/movement-document-modal/movement-document-modal.component';
 import { MovementCancelModalComponent } from '../../components/movement-cancel-modal/movement-cancel-modal.component';
 import { MovementMagicLinkModalComponent } from '../../components/movement-magic-link-modal/movement-magic-link-modal.component';
@@ -24,14 +27,24 @@ import { Activo } from '../../../../inventory/domain/models/activo.model';
 import { GetAllSimCardsUseCase } from '../../../../sim-cards/application/use-cases/get-all-sim-cards.use-case';
 import { SimCard } from '../../../../sim-cards/domain/models/sim-card.model';
 import { RoleService } from '../../../../../core/auth/services/role.service';
+import {
+  DateRangePreset,
+  filterMovements,
+  isMissingSignedSupport,
+  MovementTabMode,
+  MovementViewMode
+} from '../../helpers/movement-ui.helpers';
 
 @Component({
   selector: 'app-movements-page',
   standalone: true,
   imports: [
-    CommonModule, 
-    FormsModule, 
-    MovementItemComponent, 
+    CommonModule,
+    FormsModule,
+    MovementItemComponent,
+    MovementTableComponent,
+    MovementFilterBarComponent,
+    MovementPaginationComponent,
     MovementDocumentModalComponent,
     MovementCancelModalComponent,
     MovementMagicLinkModalComponent,
@@ -39,158 +52,7 @@ import { RoleService } from '../../../../../core/auth/services/role.service';
     MovementActionModalComponent,
     MovementCreateFormComponent
   ],
-  template: `
-    <div class="p-4 md:p-6 space-y-8 max-w-5xl mx-auto">
-      
-      <!-- FORM: Registrar Movimiento (Modularizado) -->
-      @if (roleService.canRegisterMovement()) {
-        <app-movement-create-form
-          [locations]="locations()"
-          [responsables]="responsables()"
-          [activos]="activos()"
-          [simCards]="simCards()"
-          [movements]="movements()"
-          (onMovementCreated)="handleMovementCreated()" />
-      }
-
-      <!-- LISTADO: Gestión de Envíos (Tabs + Búsqueda) -->
-      <div class="space-y-6">
-        
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h2 class="text-xl font-bold text-slate-800">Gestión de Envíos</h2>
-          
-          <!-- Buscador -->
-          <div class="relative w-full md:w-72">
-            <input type="text"
-                   [ngModel]="searchMovementQuery()"
-                   (input)="searchMovementQuery.set($any($event.target).value)"
-                   placeholder="Buscar placa, sede, responsable..."
-                   class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none text-sm transition-all shadow-sm">
-            <svg class="w-5 h-5 text-slate-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            @if (searchMovementQuery()) {
-              <button (click)="searchMovementQuery.set('')" class="absolute right-3 top-2.5 text-slate-300 hover:text-slate-500 transition-colors cursor-pointer">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            }
-          </div>
-        </div>
-
-        <!-- Pestañas (Tabs) -->
-        <div class="flex items-center gap-2 p-1 bg-slate-100 rounded-xl w-fit">
-          <button (click)="activeTab.set('PENDING')"
-                  [class.bg-white]="activeTab() === 'PENDING'"
-                  [class.shadow-sm]="activeTab() === 'PENDING'"
-                  [class.text-indigo-700]="activeTab() === 'PENDING'"
-                  [class.text-slate-500]="activeTab() !== 'PENDING'"
-                  [class.hover:text-slate-700]="activeTab() !== 'PENDING'"
-                  class="px-5 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 cursor-pointer">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            En Curso
-          </button>
-          <button (click)="activeTab.set('HISTORY')"
-                  [class.bg-white]="activeTab() === 'HISTORY'"
-                  [class.shadow-sm]="activeTab() === 'HISTORY'"
-                  [class.text-indigo-700]="activeTab() === 'HISTORY'"
-                  [class.text-slate-500]="activeTab() !== 'HISTORY'"
-                  [class.hover:text-slate-700]="activeTab() !== 'HISTORY'"
-                  class="px-5 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 cursor-pointer">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            Histórico
-          </button>
-        </div>
-
-        <!-- Notificación de Anulación Exitosa -->
-        @if (cancelToastMessage()) {
-          <div class="mb-4 bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 shadow-xs">
-            <div class="flex items-center gap-2.5">
-              <span class="text-rose-600 text-base">🚫</span>
-              <p class="text-xs font-bold text-rose-900">{{ cancelToastMessage() }}</p>
-            </div>
-            <button (click)="cancelToastMessage.set(null)" class="text-rose-700 text-xs font-bold hover:underline cursor-pointer">✕</button>
-          </div>
-        }
-
-        <!-- Notificación de Soportes Guardados Exitosamente -->
-        @if (attachSuccessMessage()) {
-          <div class="mb-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 shadow-xs">
-            <div class="flex items-center gap-2.5">
-              <span class="text-emerald-600 text-base">📎</span>
-              <p class="text-xs font-bold text-emerald-900">{{ attachSuccessMessage() }}</p>
-            </div>
-            <button (click)="attachSuccessMessage.set(null)" class="text-emerald-700 text-xs font-bold hover:underline cursor-pointer">✕</button>
-          </div>
-        }
-
-        <!-- Resultados (Cards) -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          @for (mov of filteredMovements(); track mov.id) {
-            <app-movement-item  
-              [movement]="mov"
-              (onDispatch)="openDispatchModal(mov)"
-              (onReceive)="openReceiveModal(mov)"
-              (onViewRoute)="openRouteModal(mov)"
-              (onCopyMagicLink)="copyMagicLink(mov)"
-              (onGenerateDocument)="openDocumentModal(mov, documentModal)"
-              (onCancel)="openCancelModal(mov)"
-              (onAttachDocument)="openAttachDocumentModal(mov)">
-            </app-movement-item>
-          }
-        </div>
-
-        <!-- Empty States -->
-        @if (filteredMovements().length === 0 && !loading()) {
-          <div class="py-20 text-center bg-slate-50/50 rounded-3xl border-2 border-dashed border-slate-200">
-            @if (searchMovementQuery()) {
-              <p class="text-slate-500 font-medium text-sm">No se encontraron resultados para "{{ searchMovementQuery() }}" en esta pestaña.</p>
-            } @else if (activeTab() === 'PENDING') {
-              <p class="text-slate-500 font-medium text-sm">✨ ¡Todo al día! No hay traslados en curso.</p>
-            } @else {
-              <p class="text-slate-500 font-medium text-sm">No hay registro histórico de movimientos.</p>
-            }
-          </div>
-        }
-      </div>  
-
-      <!-- Modal Operativo: Despacho / Recepción / Ruta (Modularizado) -->
-      <app-movement-action-modal
-        [movement]="selectedMovementForAction"
-        [actionType]="actionType"
-        [locations]="locations()"
-        [responsables]="responsables()"
-        (onClose)="closeModal()"
-        (onConfirmDispatch)="handleConfirmDispatch($event)"
-        (onConfirmReceive)="handleConfirmReceive($event)"
-        (onConfirmReject)="handleConfirmReject($event)" />
-    </div>
-
-    <!-- Magic Link Modal (Modularizado) -->
-    <app-movement-magic-link-modal
-      [magicLinkUrl]="magicLinkUrl()"
-      (onClose)="closeMagicLinkModal()" />
-
-    <!-- Modal de Anulación de Movimiento (Modularizado) -->
-    <app-movement-cancel-modal
-      [movement]="cancelMovementTarget()"
-      [isCancelling]="isCancelling()"
-      (onClose)="closeCancelModal()"
-      (onConfirm)="confirmCancelMovementWithReason($event)" />
-
-    <!-- Modal de Documentos Oficiales (Actas / Comodatos) -->
-    <app-movement-document-modal 
-      #documentModal 
-      (onMovementUpdated)="handleMovementUpdated($event)" />
-
-    <!-- Modal para Adjuntar / Actualizar Soportes Firmados (Modularizado) -->
-    <app-movement-attach-doc-modal
-      [isOpen]="showAttachDocModal()"
-      [movement]="selectedMovementForDoc()"
-      (onClose)="closeAttachDocModal()"
-      (onSaved)="handleDocumentsAttached($event)" />
-  `,
+  templateUrl: './movements.component.html',
   styles: []
 })
 export class MovementsPageComponent implements OnInit {
@@ -213,61 +75,73 @@ export class MovementsPageComponent implements OnInit {
   simCards = signal<SimCard[]>([]);
   loading = signal(false);
 
-  // Señales para Tabs y Búsqueda de Movimientos
-  activeTab = signal<'PENDING' | 'HISTORY'>('PENDING');
+  // Estado UI: Formulario Colapsable, Vista, Tabs, Filtros y Paginación
+  showCreateForm = signal(false);
+  activeTab = signal<MovementTabMode>('PENDING');
+  viewMode = signal<MovementViewMode>('TABLE');
   searchMovementQuery = signal('');
+  selectedTypeFilter = signal('');
+  selectedStatusFilter = signal('');
+  selectedLocationFilter = signal('');
+  dateRangeFilter = signal<DateRangePreset>('ALL');
+  onlyMissingSupport = signal(false);
 
-  // Modal State
+  currentPage = signal(1);
+  pageSize = signal(25);
+
+  // Estado Modales
   selectedMovementForAction: Movement | null = null;
   actionType: 'dispatch' | 'receive' | 'route' | null = null;
   magicLinkUrl = signal<string | null>(null);
-
-  // Cancel Movement Modal State (Auditoría)
   cancelMovementTarget = signal<Movement | null>(null);
   cancelReason = signal<string>('');
   isCancelling = signal<boolean>(false);
   cancelToastMessage = signal<string | null>(null);
-
   showAttachDocModal = signal(false);
   selectedMovementForDoc = signal<Movement | null>(null);
   attachSuccessMessage = signal<string | null>(null);
 
-  // Filtro principal para los Movimientos (Tabs + Búsqueda)
-  filteredMovements = computed(() => {
-    const tab = this.activeTab();
-    const query = this.searchMovementQuery().toLowerCase().trim();
-    const allMovs = this.movements();
+  pendingCount = computed(() =>
+    this.movements().filter(m => m.status === MovementStatus.PENDING || m.status === MovementStatus.EN_TRANSIT).length
+  );
 
-    let filtered = allMovs.filter(m => {
-      if (tab === 'PENDING') {
-        return m.status === 'PENDING' || m.status === 'EN_TRANSIT';
-      } else {
-        return m.status === 'RECEIVED' || m.status === 'CANCELLED';
-      }
-    });
+  historyCount = computed(() =>
+    this.movements().filter(m => m.status === MovementStatus.RECEIVED || m.status === MovementStatus.CANCELLED).length
+  );
 
-    if (query) {
-      filtered = filtered.filter(m => {
-        const idMatch = m.id.toLowerCase().includes(query);
-        const typeMatch = (MOVEMENT_TYPE_LABELS[m.type] || m.type).toLowerCase().includes(query);
-        const originMatch = m.originLocation?.nombre?.toLowerCase().includes(query);
-        const destMatch = m.destinationLocation?.nombre?.toLowerCase().includes(query);
-        const respMatch = m.responsible?.nombre?.toLowerCase().includes(query);
-        const receiverMatch = m.receiver?.nombre?.toLowerCase().includes(query) || m.physicalReceiverName?.toLowerCase().includes(query);
-        const activeMatch = m.activos?.some((a: any) =>
-          a.placa?.toLowerCase().includes(query) ||
-          (a.serial && a.serial.toLowerCase().includes(query))
-        );
-        const simMatch = m.simCards?.some((s: any) =>
-          s.numero?.toLowerCase().includes(query) ||
-          (s.iccid && s.iccid.toLowerCase().includes(query))
-        );
+  pendingHurtoCount = computed(() =>
+    this.movements().filter(m => m.status === MovementStatus.PENDING && m.type === MovementType.THEFT_LOSS).length
+  );
 
-        return idMatch || typeMatch || originMatch || destMatch || respMatch || receiverMatch || activeMatch || simMatch;
-      });
-    }
+  missingSupportCount = computed(() =>
+    this.movements().filter(m => isMissingSignedSupport(m)).length
+  );
 
-    return filtered;
+  filteredMovements = computed(() =>
+    filterMovements(this.movements(), {
+      tab: this.activeTab(),
+      query: this.searchMovementQuery(),
+      typeFilter: this.selectedTypeFilter(),
+      statusFilter: this.selectedStatusFilter(),
+      locationFilter: this.selectedLocationFilter(),
+      datePreset: this.dateRangeFilter(),
+      onlyMissingSupport: this.onlyMissingSupport()
+    })
+  );
+
+  totalPages = computed(() => Math.max(Math.ceil(this.filteredMovements().length / this.pageSize()), 1));
+
+  startIndex = computed(() => {
+    if (this.filteredMovements().length === 0) return 0;
+    return (this.currentPage() - 1) * this.pageSize() + 1;
+  });
+
+  endIndex = computed(() => Math.min(this.currentPage() * this.pageSize(), this.filteredMovements().length));
+
+  paginatedMovements = computed(() => {
+    const safePage = Math.min(this.currentPage(), this.totalPages());
+    const start = (safePage - 1) * this.pageSize();
+    return this.filteredMovements().slice(start, start + this.pageSize());
   });
 
   ngOnInit() {
@@ -275,14 +149,89 @@ export class MovementsPageComponent implements OnInit {
       if (params['tab']) {
         const tab = (params['tab'] as string).toUpperCase();
         if (tab === 'PENDING' || tab === 'HISTORY') {
-          this.activeTab.set(tab as 'PENDING' | 'HISTORY');
+          this.activeTab.set(tab as MovementTabMode);
         }
       }
-      if (params['search']) {
-        this.searchMovementQuery.set(params['search']);
-      }
+      if (params['search']) this.searchMovementQuery.set(params['search']);
+      if (params['new'] === '1') this.showCreateForm.set(true);
     });
     this.fetchData();
+  }
+
+  toggleCreateForm() {
+    this.showCreateForm.update(v => !v);
+  }
+
+  onTabChange(tab: MovementTabMode) {
+    this.activeTab.set(tab);
+    this.selectedStatusFilter.set('');
+    if (tab === 'PENDING') this.onlyMissingSupport.set(false);
+    this.currentPage.set(1);
+  }
+
+  onSearchChange(query: string) {
+    this.searchMovementQuery.set(query);
+    this.currentPage.set(1);
+  }
+
+  onTypeFilterChange(type: string) {
+    this.selectedTypeFilter.set(type);
+    this.currentPage.set(1);
+  }
+
+  onStatusFilterChange(status: string) {
+    this.selectedStatusFilter.set(status);
+    this.currentPage.set(1);
+  }
+
+  onLocationFilterChange(locationId: string) {
+    this.selectedLocationFilter.set(locationId);
+    this.currentPage.set(1);
+  }
+
+  onDateRangeChange(range: DateRangePreset) {
+    this.dateRangeFilter.set(range);
+    this.currentPage.set(1);
+  }
+
+  applyQuickHurtoFilter() {
+    this.activeTab.set('PENDING');
+    this.selectedTypeFilter.set(
+      this.selectedTypeFilter() === MovementType.THEFT_LOSS ? '' : MovementType.THEFT_LOSS
+    );
+    this.selectedStatusFilter.set('');
+    this.onlyMissingSupport.set(false);
+    this.currentPage.set(1);
+  }
+
+  toggleMissingSupportFilter() {
+    const nextVal = !this.onlyMissingSupport();
+    this.onlyMissingSupport.set(nextVal);
+    if (nextVal) this.activeTab.set('HISTORY');
+    this.currentPage.set(1);
+  }
+
+  clearAllFilters() {
+    this.searchMovementQuery.set('');
+    this.selectedTypeFilter.set('');
+    this.selectedStatusFilter.set('');
+    this.selectedLocationFilter.set('');
+    this.dateRangeFilter.set('ALL');
+    this.onlyMissingSupport.set(false);
+    this.currentPage.set(1);
+  }
+
+  onPageSizeChange(size: number) {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
+  }
+
+  prevPage() {
+    if (this.currentPage() > 1) this.currentPage.update(p => p - 1);
+  }
+
+  nextPage() {
+    if (this.currentPage() < this.totalPages()) this.currentPage.update(p => p + 1);
   }
 
   fetchData() {
@@ -315,11 +264,6 @@ export class MovementsPageComponent implements OnInit {
     return MOVEMENT_TYPE_LABELS[type] || type;
   }
 
-  getSimCardsNumbers(simCards: any[]): string {
-    if (!simCards || simCards.length === 0) return '';
-    return simCards.map((s: any) => s.numero).join(' - ');
-  }
-
   openDocumentModal(mov: Movement, modal: MovementDocumentModalComponent) {
     const dest = this.locations().find(l => l.id === mov.destinationLocationId) || mov.destinationLocation;
     modal.open(mov, dest);
@@ -329,13 +273,29 @@ export class MovementsPageComponent implements OnInit {
     this.movements.update(list => list.map(m => m.id === updated.id ? { ...m, notes: updated.notes } : m));
   }
 
-  // Modal Operativo (Despacho / Recepción / Ruta)
   openDispatchModal(movement: Movement) {
     this.selectedMovementForAction = movement;
     this.actionType = 'dispatch';
   }
 
   openReceiveModal(movement: Movement) {
+    if (movement.type === 'HURTO_PERDIDA' && movement.status === 'PENDING') {
+      const confirmed = confirm(
+        '¿Confirma la APROBACIÓN DE BAJA DEFINITIVA por Hurto/Pérdida?\n\n' +
+        'El equipo pasará a estado BAJA y cualquier SIM Card vinculada pasará a POR_REPOSICION.'
+      );
+      if (!confirmed) return;
+      this.receiveMovement.execute(
+        movement.id,
+        movement.responsibleId,
+        movement.documentUrl || movement.evidenceUrl || 'APROBACION_ADMIN_HURTO',
+        movement.destinationLocationId
+      ).subscribe({
+        next: () => this.fetchData(),
+        error: (err) => alert(err.error?.message || err.message || 'Error al aprobar la baja por hurto')
+      });
+      return;
+    }
     this.selectedMovementForAction = movement;
     this.actionType = 'receive';
   }
@@ -352,12 +312,10 @@ export class MovementsPageComponent implements OnInit {
 
   handleConfirmDispatch(event: { evidenceUrl?: string; documentUrl?: string; notifyWhatsApp: boolean }) {
     if (!this.selectedMovementForAction) return;
-    const id = this.selectedMovementForAction.id;
-
     this.dispatchMovement.execute(
-      id, 
-      event.evidenceUrl, 
-      event.documentUrl, 
+      this.selectedMovementForAction.id,
+      event.evidenceUrl,
+      event.documentUrl,
       undefined,
       event.notifyWhatsApp
     ).subscribe({
@@ -368,8 +326,12 @@ export class MovementsPageComponent implements OnInit {
 
   handleConfirmReceive(event: { receiverId: string; destinationId: string; evidenceUrl: string }) {
     if (!this.selectedMovementForAction) return;
-    const id = this.selectedMovementForAction.id;
-    this.receiveMovement.execute(id, event.receiverId, event.evidenceUrl, event.destinationId).subscribe({
+    this.receiveMovement.execute(
+      this.selectedMovementForAction.id,
+      event.receiverId,
+      event.evidenceUrl,
+      event.destinationId
+    ).subscribe({
       next: () => { this.loadMovements(); this.closeModal(); },
       error: (err) => alert(err.error?.message || err.message || 'Error al procesar la recepción')
     });
@@ -378,15 +340,11 @@ export class MovementsPageComponent implements OnInit {
   handleConfirmReject(event: { reason: string }) {
     if (!this.selectedMovementForAction) return;
     this.rejectMovementUC.execute(this.selectedMovementForAction.id, event.reason).subscribe({
-      next: () => {
-        this.fetchData();
-        this.closeModal();
-      },
+      next: () => { this.fetchData(); this.closeModal(); },
       error: (err) => alert(err.error?.message || err.message || 'Error al rechazar el traslado')
     });
   }
 
-  // Cancel Movement Modal Logic (Auditoría e Integridad)
   openCancelModal(movement: Movement) {
     this.cancelMovementTarget.set(movement);
     this.cancelReason.set('');
@@ -400,20 +358,15 @@ export class MovementsPageComponent implements OnInit {
 
   confirmCancelMovementWithReason(reason: string) {
     this.cancelReason.set(reason);
-    this.confirmCancelMovement();
-  }
-
-  confirmCancelMovement() {
     const target = this.cancelMovementTarget();
-    if (!target) return;
-    const reason = this.cancelReason().trim();
-    if (!reason) {
+    const trimmed = reason.trim();
+    if (!target || !trimmed) {
       alert('Por favor, ingresa el motivo de la anulación.');
       return;
     }
 
     this.isCancelling.set(true);
-    this.cancelMovementUC.execute(target.id, reason).subscribe({
+    this.cancelMovementUC.execute(target.id, trimmed).subscribe({
       next: () => {
         this.isCancelling.set(false);
         this.closeCancelModal();
@@ -433,8 +386,7 @@ export class MovementsPageComponent implements OnInit {
       alert('Este movimiento no tiene un enlace de autenticación única.');
       return;
     }
-    const link = `${window.location.origin}/public/receive/${movement.magicLinkToken}`;
-    this.magicLinkUrl.set(link);
+    this.magicLinkUrl.set(`${window.location.origin}/public/receive/${movement.magicLinkToken}`);
   }
 
   closeMagicLinkModal() {
