@@ -7,7 +7,9 @@ import {
   ActivoTelemetryLog,
   TelemetryOverviewResponse,
   TelemetrySettings,
-  RegisterHeartbeatDto
+  RegisterHeartbeatDto,
+  ResolveControversyDto,
+  ResolveControversyResponse
 } from '../../domain/models/telemetry.model';
 
 @Injectable({ providedIn: 'root' })
@@ -37,6 +39,10 @@ export class HttpTelemetryRepository implements TelemetryRepository {
 
   sendTestAlert(testPhone?: string): Observable<{ success: boolean; uuid?: string; message: string }> {
     return this.http.post<{ success: boolean; uuid?: string; message: string }>(`${this.baseUrl}/test-alert`, { testPhone });
+  }
+
+  resolveControversy(logId: string, dto: ResolveControversyDto): Observable<ResolveControversyResponse> {
+    return this.http.patch<ResolveControversyResponse>(`${this.baseUrl}/controversies/${logId}/resolve`, dto);
   }
 }
 

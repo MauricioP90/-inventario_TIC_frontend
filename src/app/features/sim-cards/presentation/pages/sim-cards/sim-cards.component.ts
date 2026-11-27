@@ -29,7 +29,7 @@ import { RoleService } from '../../../../../core/auth/services/role.service';
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
             </svg>
           </button>
-          @if (roleService.canCreateActivo()) {
+          @if (roleService.canManageSimCards()) {
             <button
               (click)="abrirNuevo()"
               class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-indigo-100">
@@ -114,7 +114,7 @@ import { RoleService } from '../../../../../core/auth/services/role.service';
                 <th class="text-left text-[11px] font-bold text-slate-400 uppercase tracking-wider px-6 py-4">Ubicación</th>
                 <th class="text-left text-[11px] font-bold text-slate-400 uppercase tracking-wider px-6 py-4">Estado</th>
                 <th class="text-left text-[11px] font-bold text-slate-400 uppercase tracking-wider px-6 py-4">Equipo Asignado</th>
-                @if (roleService.canEditActivo()) {
+                @if (roleService.canManageSimCards()) {
                   <th class="text-right text-[11px] font-bold text-slate-400 uppercase tracking-wider px-6 py-4">Acciones</th>
                 }
               </tr>
@@ -137,7 +137,7 @@ import { RoleService } from '../../../../../core/auth/services/role.service';
                     <span [class]="statusClass(sim.estado)">{{ statusLabel(sim.estado) }}</span>
                   </td>
                   <td class="px-6 py-4 font-bold text-indigo-900/60">{{ sim.activo?.placa ?? '—' }}</td>
-                  @if (roleService.canEditActivo()) {
+                  @if (roleService.canManageSimCards()) {
                     <td class="px-6 py-4 text-right">
                       <button 
                         (click)="editSim(sim)"
@@ -148,7 +148,7 @@ import { RoleService } from '../../../../../core/auth/services/role.service';
                   }
                 </tr>
               } @empty {
-                <tr><td [attr.colspan]="roleService.canEditActivo() ? 7 : 6" class="px-6 py-12 text-center text-slate-400 text-sm">Sin SIM cards registradas</td></tr>
+                <tr><td [attr.colspan]="roleService.canManageSimCards() ? 7 : 6" class="px-6 py-12 text-center text-slate-400 text-sm">Sin SIM cards registradas</td></tr>
               }
             </tbody>
           </table>

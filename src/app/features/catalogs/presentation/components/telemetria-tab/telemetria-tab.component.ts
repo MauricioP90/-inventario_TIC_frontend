@@ -1,578 +1,40 @@
 import { Component, OnInit, inject, signal, computed, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { TipoActivo } from '../../../domain/models/tipo-activo.model';
 import { GetAllTiposUseCase } from '../../../application/use-cases/get-all-tipos.use-case';
 import { UpdateTipoUseCase } from '../../../application/use-cases/update-tipo.use-case';
-import { ActivoTelemetryLog } from '../../../../inventory/domain/models/telemetry.model';
+import {
+  ActivoTelemetryLog,
+  ControversyResolutionType,
+  ResolveControversyDto
+} from '../../../../inventory/domain/models/telemetry.model';
 import {
   GetTelemetryOverviewUseCase,
+  ResolveTelemetryControversyUseCase,
   UpdateTelemetrySettingsUseCase
 } from '../../../../inventory/application/use-cases/telemetry.use-cases';
 import { Cargo } from '../../../../responsables/domain/models/cargo.model';
 import { GetAllCargosUseCase } from '../../../../responsables/application/use-cases/get-all-cargos.use-case';
+import {
+  CONTROVERSY_RESOLUTION_LABELS,
+  ResolveControversyModalComponent
+} from './resolve-controversy-modal.component';
 
 @Component({
   selector: 'app-telemetria-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
-    <div class="space-y-6 animate-fade-in">
-
-      <!-- Banner Informativo Superior -->
-      <div class="p-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-start sm:items-center gap-3.5">
-          <div class="w-11 h-11 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 text-xl shrink-0">
-            📡
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-white">Centro de Control de Telemetría y Geocercas (GPS)</h3>
-            <p class="text-xs text-slate-300 mt-0.5">
-              Define el radio permitido alrededor de cada sede, la ventana anti-spam de alertas por correo y qué tipos de dispositivos reportan ubicación al encender.
-            </p>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2.5 text-xs shrink-0">
-          <div class="text-right px-4 py-2 bg-white/5 rounded-xl border border-white/10">
-            <span class="block text-indigo-300 font-semibold">Tipos Monitoreados</span>
-            <span class="text-lg font-bold text-white">{{ monitoredTypesCount() }} / {{ tipos().length }}</span>
-          </div>
-          <div class="text-right px-4 py-2 bg-rose-500/15 rounded-xl border border-rose-400/30">
-            <span class="block text-rose-200 font-semibold">Controversias Recientes</span>
-            <span class="text-lg font-bold text-rose-300">{{ controversies().length }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Grid Principal: Columna Izquierda (Parámetros de Geocerca) + Columna Derecha (Tipos que admiten Telemetría) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        <!-- 1. Parámetros Globales de Geocerca (5 cols) -->
-        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5 flex flex-col justify-between">
-          <div class="space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                  <span>🎯</span> Parámetros de Geocerca
-                </h4>
-                <p class="text-xs text-slate-400 mt-0.5">Tolerancia de distancia Haversine y alertas automáticas</p>
-              </div>
-              <span
-                class="text-[11px] font-bold px-2.5 py-1 rounded-full border"
-                [class.bg-emerald-50]="alertsEnabled"
-                [class.text-emerald-700]="alertsEnabled"
-                [class.border-emerald-200]="alertsEnabled"
-                [class.bg-slate-100]="!alertsEnabled"
-                [class.text-slate-600]="!alertsEnabled"
-                [class.border-slate-200]="!alertsEnabled">
-                {{ alertsEnabled ? '🔔 Alertas Activas' : '🔕 Alertas Pausadas' }}
-              </span>
-            </div>
-
-            <!-- Radio de Geocerca en KM -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Radio de Geocerca Permitido (km)
-                </label>
-                <span class="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">
-                  {{ toleranceKm }} km ({{ (toleranceKm * 1000) | number:'1.0-0' }} m)
-                </span>
-              </div>
-              <input
-                type="number"
-                step="0.1"
-                min="0.1"
-                max="100"
-                [(ngModel)]="toleranceKm"
-                class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white font-semibold text-slate-800"
-              />
-              <!-- Presets rápidos -->
-              <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                <span class="text-[10px] text-slate-400 font-semibold mr-1">Ajustes sugeridos:</span>
-                <button
-                  type="button"
-                  (click)="toleranceKm = 0.5"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
-                  [class.bg-indigo-600]="toleranceKm === 0.5"
-                  [class.text-white]="toleranceKm === 0.5"
-                  [class.border-indigo-600]="toleranceKm === 0.5"
-                  [class.bg-slate-50]="toleranceKm !== 0.5"
-                  [class.text-slate-600]="toleranceKm !== 0.5"
-                  [class.border-slate-200]="toleranceKm !== 0.5">
-                  0.5 km (GPS Estricto)
-                </button>
-                <button
-                  type="button"
-                  (click)="toleranceKm = 1.5"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
-                  [class.bg-indigo-600]="toleranceKm === 1.5"
-                  [class.text-white]="toleranceKm === 1.5"
-                  [class.border-indigo-600]="toleranceKm === 1.5"
-                  [class.bg-slate-50]="toleranceKm !== 1.5"
-                  [class.text-slate-600]="toleranceKm !== 1.5"
-                  [class.border-slate-200]="toleranceKm !== 1.5">
-                  1.5 km (Recomendado Terminal)
-                </button>
-                <button
-                  type="button"
-                  (click)="toleranceKm = 3.0"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
-                  [class.bg-indigo-600]="toleranceKm === 3.0"
-                  [class.text-white]="toleranceKm === 3.0"
-                  [class.border-indigo-600]="toleranceKm === 3.0"
-                  [class.bg-slate-50]="toleranceKm !== 3.0"
-                  [class.text-slate-600]="toleranceKm !== 3.0"
-                  [class.border-slate-200]="toleranceKm !== 3.0">
-                  3.0 km (Red Wi-Fi / Amplio)
-                </button>
-              </div>
-              <p class="text-[11px] text-slate-400 leading-relaxed">
-                Si un dispositivo enciende a una distancia mayor de <strong>{{ toleranceKm }} km</strong> de su sede asignada (sin traslado ni mantenimiento activo), se marcará como controversia.
-              </p>
-            </div>
-
-            <!-- Ventana Anti-Spam en Horas -->
-            <div class="space-y-1.5 pt-2 border-t border-slate-100">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Ventana Anti-Spam de Correos (Horas)
-                </label>
-                <span class="text-xs font-mono font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
-                  {{ cooldownHours }} h
-                </span>
-              </div>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                max="168"
-                [(ngModel)]="cooldownHours"
-                class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white font-semibold text-slate-800"
-              />
-              <p class="text-[11px] text-slate-400">
-                Evita enviar múltiples correos si el equipo se reinicia varias veces en la misma ubicación no autorizada. (Usa <code>0</code> para enviar correo en cada encendido).
-              </p>
-            </div>
-
-            <!-- Switch de Envío Automático de Correos -->
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <div>
-                <span class="text-xs font-bold text-slate-700 block">Notificación Automática por Correo</span>
-                <span class="text-[11px] text-slate-400">Despachar alerta a los buzones suscritos a <em>Alerta GPS</em></span>
-              </div>
-              <button
-                type="button"
-                (click)="alertsEnabled = !alertsEnabled"
-                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer"
-                [class.bg-indigo-600]="alertsEnabled"
-                [class.bg-slate-300]="!alertsEnabled">
-                <span
-                  class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs"
-                  [class.translate-x-6]="alertsEnabled"
-                  [class.translate-x-1]="!alertsEnabled">
-                </span>
-              </button>
-            </div>
-
-            <!-- Canales de Alerta: WhatsApp (Wasapi / Meta) -->
-            <div class="pt-3 border-t border-slate-100 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <div>
-                  <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <span>💬</span> Notificación Automática por WhatsApp
-                  </span>
-                  <span class="text-[11px] text-slate-400">Despachar plantilla de utilidad oficial a celulares</span>
-                </div>
-                <button
-                  type="button"
-                  (click)="whatsappEnabled = !whatsappEnabled"
-                  class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer"
-                  [class.bg-emerald-600]="whatsappEnabled"
-                  [class.bg-slate-300]="!whatsappEnabled">
-                  <span
-                    class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs"
-                    [class.translate-x-6]="whatsappEnabled"
-                    [class.translate-x-1]="!whatsappEnabled">
-                  </span>
-                </button>
-              </div>
-
-              @if (whatsappEnabled) {
-                <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5 animate-fade-in">
-                  <!-- Checkbox notificar al custodio -->
-                  <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      [(ngModel)]="whatsappNotifyCustodian"
-                      class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500"
-                    />
-                    <div class="text-xs">
-                      <span class="font-bold text-slate-800 block">Notificar al Custodio Titular</span>
-                      <span class="text-[11px] text-slate-500">Enviar WhatsApp al celular del responsable asignado al activo</span>
-                    </div>
-                  </label>
-
-                  <!-- Botón elegir cargos -->
-                  <div class="pt-2 border-t border-emerald-200/60 flex items-center justify-between">
-                    <div>
-                      <span class="text-[11px] font-bold text-emerald-950 block">Destinatarios por Cargo</span>
-                      <span class="text-[10px] text-emerald-800">
-                        {{ selectedCargosCount() }} cargo{{ selectedCargosCount() !== 1 ? 's' : '' }} seleccionado{{ selectedCargosCount() !== 1 ? 's' : '' }}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      (click)="showCargoModal.set(true)"
-                      class="px-2.5 py-1.5 bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1 shadow-2xs">
-                      <span>👥</span>
-                      <span>Elegir Cargos</span>
-                    </button>
-                  </div>
-                </div>
-              }
-            </div>
-
-            <!-- Contraseña Maestra de Administración Móvil (TI) -->
-            <div class="pt-3 border-t border-slate-100 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>🔐</span>
-                  <span>Clave Administración TI (Agente Móvil)</span>
-                </label>
-                @if (hasAdminPassword()) {
-                  <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <span>🔒</span> Clave Activa
-                  </span>
-                }
-              </div>
-              <div class="relative">
-                <input
-                  [type]="showAdminPassword() ? 'text' : 'password'"
-                  [(ngModel)]="adminPassword"
-                  placeholder="Nueva clave (escribe solo si deseas cambiarla)"
-                  class="w-full pl-3.5 pr-10 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white font-mono text-slate-800"
-                />
-                <button
-                  type="button"
-                  (click)="showAdminPassword.set(!showAdminPassword())"
-                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1.5 rounded-md transition-colors cursor-pointer flex items-center justify-center"
-                  [title]="showAdminPassword() ? 'Ocultar contraseña' : 'Ver contraseña'">
-                  <svg *ngIf="showAdminPassword()" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                  </svg>
-                  <svg *ngIf="!showAdminPassword()" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </button>
-              </div>
-
-              @if (adminPassword.trim().length > 0) {
-                <div class="space-y-1 animate-fade-in">
-                  <input
-                    [type]="showAdminPassword() ? 'text' : 'password'"
-                    [(ngModel)]="confirmAdminPassword"
-                    placeholder="Confirmar nueva clave"
-                    class="w-full px-3.5 py-2 text-sm border rounded-xl focus:outline-none focus:ring-2 bg-white font-mono text-slate-800"
-                    [class.border-rose-400]="confirmAdminPassword.length > 0 && confirmAdminPassword !== adminPassword"
-                    [class.focus:ring-rose-500]="confirmAdminPassword.length > 0 && confirmAdminPassword !== adminPassword"
-                    [class.border-slate-300]="confirmAdminPassword.length === 0 || confirmAdminPassword === adminPassword"
-                    [class.focus:ring-amber-500]="confirmAdminPassword.length === 0 || confirmAdminPassword === adminPassword"
-                  />
-                  @if (confirmAdminPassword.length > 0 && confirmAdminPassword !== adminPassword) {
-                    <p class="text-[11px] font-semibold text-rose-600">Las contraseñas no coinciden.</p>
-                  }
-                </div>
-              }
-
-              <p class="text-[11px] text-slate-400 leading-relaxed">
-                Clave centralizada para el menú técnico en taquillas y POS. Si no escribes nada, se conserva la clave actual.
-              </p>
-            </div>
-          </div>
-
-          <div class="pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              (click)="saveSettings()"
-              [disabled]="savingSettings()"
-              class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer">
-              {{ savingSettings() ? 'Guardando configuración...' : '💾 Guardar Parámetros y Clave de TI' }}
-            </button>
-          </div>
-        </div>
-
-        <!-- 2. Matriz de Dispositivos que Admiten Telemetría (7 cols) -->
-        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <span>💻</span> Tipos de Dispositivo que Admiten Telemetría GPS
-              </h4>
-              <p class="text-xs text-slate-400 mt-0.5">
-                Activa o desactiva qué categorías de hardware están autorizadas para enviar reportes automáticos de ubicación al encender (independiente de si admiten software).
-              </p>
-            </div>
-          </div>
-
-          @if (loading()) {
-            <div class="py-12 text-center text-slate-400 text-xs">
-              Cargando catálogo de tipos de dispositivo...
-            </div>
-          } @else {
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
-              @for (tipo of tipos(); track tipo.id) {
-                <div
-                  class="p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3"
-                  [class.bg-indigo-50/40]="tipo.admiteTelemetria"
-                  [class.border-indigo-200]="tipo.admiteTelemetria"
-                  [class.bg-slate-50/60]="!tipo.admiteTelemetria"
-                  [class.border-slate-200]="!tipo.admiteTelemetria">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs font-bold text-slate-800 truncate">{{ tipo.nombre }}</span>
-                      @if (tipo.admiteSoftware) {
-                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600" title="Este tipo también admite control de software">
-                          &lt;/&gt; SW
-                        </span>
-                      }
-                    </div>
-                    <span
-                      class="text-[10px] font-semibold mt-0.5 block"
-                      [class.text-indigo-600]="tipo.admiteTelemetria"
-                      [class.text-slate-400]="!tipo.admiteTelemetria">
-                      {{ tipo.admiteTelemetria ? '📡 Monitoreo de arranque habilitado' : '⚪ Sin monitoreo GPS' }}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    (click)="toggleTipoTelemetria(tipo)"
-                    [disabled]="togglingTipoId() === tipo.id"
-                    class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50"
-                    [class.bg-indigo-600]="tipo.admiteTelemetria"
-                    [class.bg-slate-300]="!tipo.admiteTelemetria"
-                    [title]="tipo.admiteTelemetria ? 'Desactivar telemetría para ' + tipo.nombre : 'Activar telemetría para ' + tipo.nombre">
-                    <span
-                      class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-xs"
-                      [class.translate-x-6]="tipo.admiteTelemetria"
-                      [class.translate-x-1]="!tipo.admiteTelemetria">
-                    </span>
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-
-      </div>
-
-      <!-- 3. Bandeja de Controversias de Ubicación Recientes -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between px-6 py-4 border-b border-slate-100 gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-base">
-              🚨
-            </div>
-            <div>
-              <h4 class="text-sm font-bold text-slate-800">Bandeja de Controversias de Ubicación Detectadas</h4>
-              <p class="text-xs text-slate-400">
-                Equipos que reportaron encendido fuera del radio de geocerca ({{ toleranceKm }} km) sin orden de traslado ni mantenimiento activo
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            (click)="loadData()"
-            class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer">
-            ↻ Actualizar Bandeja
-          </button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="text-xs text-slate-500 uppercase bg-slate-50/80 border-b border-slate-100">
-              <tr>
-                <th class="px-6 py-3 font-semibold">Placa</th>
-                <th class="px-6 py-3 font-semibold">Sede Oficial (Inventario)</th>
-                <th class="px-6 py-3 font-semibold">Ubicación Detectada al Encender</th>
-                <th class="px-6 py-3 font-semibold text-center">Desviación</th>
-                <th class="px-6 py-3 font-semibold text-center">Alerta Correo</th>
-                <th class="px-6 py-3 font-semibold">Fecha / Hora</th>
-                <th class="px-6 py-3 font-semibold text-right">Mapa</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              @if (controversies().length === 0) {
-                <tr>
-                  <td colspan="7" class="px-6 py-10 text-center text-slate-400 text-xs">
-                    ✅ No se registran controversias de ubicación no autorizada. Todos los equipos monitoreados están conformes o en traslados autorizados.
-                  </td>
-                </tr>
-              } @else {
-                @for (item of controversies(); track item.id) {
-                  <tr class="hover:bg-rose-50/30 transition-colors">
-                    <td class="px-6 py-3.5 font-mono font-bold text-xs text-slate-800">
-                      {{ item.placa }}
-                    </td>
-                    <td class="px-6 py-3.5 text-xs text-slate-600 font-medium">
-                      📍 {{ item.expectedLocationName || 'Sin sede' }}
-                    </td>
-                    <td class="px-6 py-3.5 text-xs text-rose-700 font-bold">
-                      📡 {{ item.detectedLocationName || item.reportedCoords }}
-                    </td>
-                    <td class="px-6 py-3.5 text-center">
-                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
-                        {{ item.distanceKm }} km
-                      </span>
-                    </td>
-                    <td class="px-6 py-3.5 text-center">
-                      @if (item.alertSent) {
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                          📧 Enviada
-                        </span>
-                      } @else {
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500" title="Omitida por ventana anti-spam o alertas pausadas">
-                          ⏳ Cooldown
-                        </span>
-                      }
-                    </td>
-                    <td class="px-6 py-3.5 text-xs text-slate-500">
-                      {{ item.reportedAt | date:'dd/MM/yyyy HH:mm' }}
-                    </td>
-                    <td class="px-6 py-3.5 text-right">
-                      <a
-                        [href]="'https://www.google.com/maps?q=' + item.reportedCoords"
-                        target="_blank"
-                        class="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline">
-                        🗺️ Ver GPS ↗
-                      </a>
-                    </td>
-                  </tr>
-                }
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Modal: Selección de Cargos para Notificaciones WhatsApp -->
-      @if (showCargoModal()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-scale-in">
-            <!-- Header Modal -->
-            <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-lg">
-                  💬
-                </div>
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">Destinatarios de WhatsApp por Cargo</h3>
-                  <p class="text-xs text-slate-400">Los colaboradores activos de estos cargos recibirán alerta GPS en su celular</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                (click)="showCargoModal.set(false)"
-                class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200 cursor-pointer">
-                ✕
-              </button>
-            </div>
-
-            <!-- Body Modal -->
-            <div class="p-6 space-y-4">
-              <!-- Search & Fast Action Buttons -->
-              <div class="flex items-center justify-between gap-3">
-                <div class="relative flex-1">
-                  <input
-                    type="text"
-                    [ngModel]="searchCargoTerm()"
-                    (ngModelChange)="searchCargoTerm.set($event)"
-                    placeholder="Buscar cargo (ej: Líder, Director, Auditor)..."
-                    class="w-full pl-3 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50"
-                  />
-                </div>
-                <div class="flex items-center gap-2 text-xs">
-                  <button
-                    type="button"
-                    (click)="selectAllCargos()"
-                    class="text-emerald-700 hover:text-emerald-900 font-bold hover:underline cursor-pointer">
-                    Marcar Todos
-                  </button>
-                  <span class="text-slate-300">|</span>
-                  <button
-                    type="button"
-                    (click)="clearCargos()"
-                    class="text-slate-500 hover:text-slate-700 font-medium hover:underline cursor-pointer">
-                    Limpiar
-                  </button>
-                </div>
-              </div>
-
-              <!-- Lista de Cargos con Scroll -->
-              <div class="max-h-64 overflow-y-auto space-y-1.5 border border-slate-100 rounded-xl p-2 bg-slate-50/50">
-                @if (filteredCargos().length === 0) {
-                  <div class="text-center py-8 text-xs text-slate-400">
-                    No se encontraron cargos coincidentes con la búsqueda.
-                  </div>
-                } @else {
-                  @for (c of filteredCargos(); track c.id) {
-                    <label
-                      class="flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer select-none"
-                      [class.bg-emerald-50]="isCargoSelected(c.id)"
-                      [class.border-emerald-300]="isCargoSelected(c.id)"
-                      [class.bg-white]="!isCargoSelected(c.id)"
-                      [class.border-slate-200]="!isCargoSelected(c.id)">
-                      <div class="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          [checked]="isCargoSelected(c.id)"
-                          (change)="toggleCargo(c.id)"
-                          class="rounded text-emerald-600 focus:ring-emerald-500"
-                        />
-                        <span class="text-xs font-bold text-slate-800">{{ c.nombre }}</span>
-                      </div>
-                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                        {{ c.estado }}
-                      </span>
-                    </label>
-                  }
-                }
-              </div>
-
-              <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-800 flex items-start gap-2">
-                <span class="text-base shrink-0">💡</span>
-                <span>
-                  Solo los funcionarios activos que tengan asignado alguno de estos cargos <strong>y cuenten con número telefónico registrado</strong> recibirán el mensaje por WhatsApp.
-                </span>
-              </div>
-            </div>
-
-            <!-- Footer Modal -->
-            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-600">
-                {{ selectedCargosCount() }} cargo{{ selectedCargosCount() !== 1 ? 's' : '' }} seleccionado{{ selectedCargosCount() !== 1 ? 's' : '' }}
-              </span>
-              <button
-                type="button"
-                (click)="showCargoModal.set(false); saveSettings()"
-                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer">
-                Listo y Guardar
-              </button>
-            </div>
-          </div>
-        </div>
-      }
-
-    </div>
-  `
+  imports: [CommonModule, FormsModule, ResolveControversyModalComponent],
+  templateUrl: './telemetria-tab.component.html'
 })
 export class TelemetriaTabComponent implements OnInit {
+  private readonly router = inject(Router);
   private readonly getAllTiposUC = inject(GetAllTiposUseCase);
   private readonly updateTipoUC = inject(UpdateTipoUseCase);
   private readonly getTelemetryOverviewUC = inject(GetTelemetryOverviewUseCase);
   private readonly updateTelemetrySettingsUC = inject(UpdateTelemetrySettingsUseCase);
+  private readonly resolveControversyUC = inject(ResolveTelemetryControversyUseCase);
   private readonly getAllCargosUC = inject(GetAllCargosUseCase);
 
   @Output() showToast = new EventEmitter<{ type: 'success' | 'error'; message: string }>();
@@ -587,6 +49,14 @@ export class TelemetriaTabComponent implements OnInit {
   // Modal y Filtro de Cargos
   showCargoModal = signal(false);
   searchCargoTerm = signal('');
+
+  // Paginación, Sub-tabs y Resolución de Controversias de Ubicación
+  controversyTab = signal<'PENDIENTE' | 'HISTORIAL'>('PENDIENTE');
+  controversySearchTerm = signal('');
+  controversyPageSize = signal(10);
+  controversyCurrentPage = signal(1);
+  controversyToResolve = signal<ActivoTelemetryLog | null>(null);
+  resolvingControversy = signal(false);
 
   toleranceKm = 1.5;
   cooldownHours = 12;
@@ -604,6 +74,49 @@ export class TelemetriaTabComponent implements OnInit {
   filteredCargos = computed(() => {
     const term = this.searchCargoTerm().toLowerCase().trim();
     return this.cargos().filter(c => !term || c.nombre.toLowerCase().includes(term));
+  });
+
+  openControversiesCount = computed(() =>
+    this.controversies().filter(c => !c.resolutionStatus || c.resolutionStatus === 'PENDIENTE').length
+  );
+
+  resolvedControversiesCount = computed(() =>
+    this.controversies().filter(c => c.resolutionStatus === 'RESUELTA' || c.resolutionStatus === 'DESCARTADA').length
+  );
+
+  filteredControversies = computed(() => {
+    const tab = this.controversyTab();
+    const term = this.controversySearchTerm().toLowerCase().trim();
+    const list = this.controversies().filter(item => {
+      const isClosed = item.resolutionStatus === 'RESUELTA' || item.resolutionStatus === 'DESCARTADA';
+      return tab === 'PENDIENTE' ? !isClosed : isClosed;
+    });
+    if (!term) return list;
+    return list.filter(item =>
+      (item.placa || '').toLowerCase().includes(term) ||
+      (item.expectedLocationName || '').toLowerCase().includes(term) ||
+      (item.detectedLocationName || '').toLowerCase().includes(term) ||
+      (item.reportedCoords || '').toLowerCase().includes(term)
+    );
+  });
+
+  controversyTotalPages = computed(() =>
+    Math.max(Math.ceil(this.filteredControversies().length / this.controversyPageSize()), 1)
+  );
+
+  controversyStartIndex = computed(() => {
+    if (this.filteredControversies().length === 0) return 0;
+    return (this.controversyCurrentPage() - 1) * this.controversyPageSize() + 1;
+  });
+
+  controversyEndIndex = computed(() =>
+    Math.min(this.controversyCurrentPage() * this.controversyPageSize(), this.filteredControversies().length)
+  );
+
+  paginatedControversies = computed(() => {
+    const safePage = Math.min(this.controversyCurrentPage(), this.controversyTotalPages());
+    const start = (safePage - 1) * this.controversyPageSize();
+    return this.filteredControversies().slice(start, start + this.controversyPageSize());
   });
 
   ngOnInit(): void {
@@ -739,6 +252,71 @@ export class TelemetriaTabComponent implements OnInit {
         });
       }
     });
+  }
+
+  onControversySearchChange(term: string): void {
+    this.controversySearchTerm.set(term);
+    this.controversyCurrentPage.set(1);
+  }
+
+  onControversyPageSizeChange(size: number): void {
+    this.controversyPageSize.set(size);
+    this.controversyCurrentPage.set(1);
+  }
+
+  prevControversyPage(): void {
+    if (this.controversyCurrentPage() > 1) {
+      this.controversyCurrentPage.update(p => p - 1);
+    }
+  }
+
+  nextControversyPage(): void {
+    if (this.controversyCurrentPage() < this.controversyTotalPages()) {
+      this.controversyCurrentPage.update(p => p + 1);
+    }
+  }
+
+  onControversyTabChange(tab: 'PENDIENTE' | 'HISTORIAL'): void {
+    this.controversyTab.set(tab);
+    this.controversyCurrentPage.set(1);
+  }
+
+  openResolveModal(item: ActivoTelemetryLog): void {
+    this.controversyToResolve.set(item);
+  }
+
+  confirmResolveControversy(dto: ResolveControversyDto): void {
+    const target = this.controversyToResolve();
+    if (!target) return;
+    this.resolvingControversy.set(true);
+    this.resolveControversyUC.execute(target.id, dto).subscribe({
+      next: (res) => {
+        this.resolvingControversy.set(false);
+        this.controversyToResolve.set(null);
+        const closedMsg =
+          res.additionalClosedCount > 1
+            ? `Se cerraron ${res.additionalClosedCount} alerta(s) abierta(s) de ${target.placa}.`
+            : `Controversia de ${target.placa} marcada como ${dto.resolutionStatus || 'RESUELTA'}.`;
+        this.showToast.emit({ type: 'success', message: closedMsg });
+        this.loadData();
+      },
+      error: (err) => {
+        this.resolvingControversy.set(false);
+        this.showToast.emit({
+          type: 'error',
+          message: err?.error?.message || 'Error al cerrar la controversia GPS.'
+        });
+      }
+    });
+  }
+
+  goToRegularizeMovement(item: ActivoTelemetryLog): void {
+    this.router.navigate(['/movements'], { queryParams: { new: '1', search: item.placa } });
+  }
+
+  getResolutionLabel(type?: ControversyResolutionType | null): string {
+    if (!type) return 'Resuelta';
+    return CONTROVERSY_RESOLUTION_LABELS[type] || type;
   }
 }
 

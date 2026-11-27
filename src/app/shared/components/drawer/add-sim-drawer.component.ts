@@ -158,7 +158,7 @@ import { RoleService } from '../../../core/auth/services/role.service';
 
       <!-- Footer -->
       <div class="px-6 py-4 border-t border-slate-200 shrink-0">
-        @if ((!simCard && roleService.canCreateActivo()) || (simCard && roleService.canEditActivo())) {
+        @if (roleService.canManageSimCards()) {
           <button (click)="handleSave()"
             class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-lg transition-colors">
             {{ simCard ? 'Guardar Cambios' : 'Guardar SIM' }}

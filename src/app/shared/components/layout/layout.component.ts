@@ -66,7 +66,7 @@ import { filter } from 'rxjs/operators';
                 <div class="p-4 bg-slate-50 border border-slate-200/60 rounded-xl text-left space-y-1.5 text-xs text-slate-600">
                   <p class="font-semibold text-slate-700">¿Cómo obtener acceso?</p>
                   <p class="text-[11px] text-slate-500 leading-relaxed">
-                    Comunícate con el área de tecnología o con un administrador del sistema para que te asigne uno de los roles autorizados (<span class="font-mono text-indigo-600 font-semibold">admin, coordinador, técnico, consultor o auxiliar_inventario</span>) en Keycloak.
+                    Comunícate con el área de tecnología o con un administrador del sistema para que te asigne uno de los roles autorizados (<span class="font-mono text-indigo-600 font-semibold">super_admin, admin, coordinador, técnico, consultor o auxiliar_inventario</span>) en Keycloak.
                   </p>
                 </div>
               </div>

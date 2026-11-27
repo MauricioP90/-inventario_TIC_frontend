@@ -1,10 +1,12 @@
-import { Component, signal, ViewChild } from '@angular/core';
+import { Component, signal, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TiposTabComponent } from '../../components/tipos-tab/tipos-tab.component';
 import { NotificacionesTabComponent } from '../../components/notificaciones-tab/notificaciones-tab.component';
 import { CargosTabComponent } from '../../components/cargos-tab/cargos-tab.component';
 import { SoftwareTabComponent } from '../../components/software-tab/software-tab.component';
 import { TelemetriaTabComponent } from '../../components/telemetria-tab/telemetria-tab.component';
+import { RolesPermisosTabComponent } from '../../components/roles-permisos-tab/roles-permisos-tab.component';
+import { RoleService } from '../../../../../core/auth/services/role.service';
 
 @Component({
   selector: 'app-catalogs',
@@ -15,7 +17,8 @@ import { TelemetriaTabComponent } from '../../components/telemetria-tab/telemetr
     NotificacionesTabComponent,
     CargosTabComponent,
     SoftwareTabComponent,
-    TelemetriaTabComponent
+    TelemetriaTabComponent,
+    RolesPermisosTabComponent
   ],
   template: `
     <div class="min-h-screen bg-slate-50 p-6 space-y-6">
@@ -174,6 +177,20 @@ import { TelemetriaTabComponent } from '../../components/telemetria-tab/telemetr
           <span>📡</span>
           Telemetría y Geocerca
         </button>
+
+        <button
+          (click)="activeTab.set('roles')"
+          class="flex items-center gap-2.5 px-5 py-3 text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap"
+          [class.border-indigo-600]="activeTab() === 'roles'"
+          [class.text-indigo-600]="activeTab() === 'roles'"
+          [class.border-transparent]="activeTab() !== 'roles'"
+          [class.text-slate-500]="activeTab() !== 'roles'"
+          [class.hover:text-slate-800]="activeTab() !== 'roles'"
+          id="tab-roles-permisos"
+        >
+          <span>🔐</span>
+          Roles y Permisos
+        </button>
       </div>
 
       <!-- Tab Contents -->
@@ -187,6 +204,8 @@ import { TelemetriaTabComponent } from '../../components/telemetria-tab/telemetr
         <app-software-tab #softwareTab />
       } @else if (activeTab() === 'telemetria') {
         <app-telemetria-tab #telemetriaTab (showToast)="onShowToast($event)" />
+      } @else if (activeTab() === 'roles') {
+        <app-roles-permisos-tab (showToast)="onShowToast($event)" />
       }
 
       <!-- Global Floating Toast Notification -->
@@ -220,7 +239,8 @@ export class CatalogsComponent {
   @ViewChild('cargosTab') cargosTab?: CargosTabComponent;
   @ViewChild('softwareTab') softwareTab?: SoftwareTabComponent;
 
-  activeTab = signal<'tipos' | 'notificaciones' | 'cargos' | 'software' | 'telemetria'>('tipos');
+  public roleService = inject(RoleService);
+  activeTab = signal<'tipos' | 'notificaciones' | 'cargos' | 'software' | 'telemetria' | 'roles'>('tipos');
 
   tiposCount = signal(0);
   recipientsCount = signal(0);

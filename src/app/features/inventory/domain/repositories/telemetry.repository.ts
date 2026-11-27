@@ -3,7 +3,9 @@ import {
   ActivoTelemetryLog,
   TelemetryOverviewResponse,
   TelemetrySettings,
-  RegisterHeartbeatDto
+  RegisterHeartbeatDto,
+  ResolveControversyDto,
+  ResolveControversyResponse
 } from '../models/telemetry.model';
 
 export abstract class TelemetryRepository {
@@ -13,5 +15,6 @@ export abstract class TelemetryRepository {
   abstract getSettings(): Observable<TelemetrySettings>;
   abstract updateSettings(settings: Partial<TelemetrySettings>): Observable<TelemetrySettings>;
   abstract sendTestAlert(testPhone?: string): Observable<{ success: boolean; uuid?: string; message: string }>;
+  abstract resolveControversy(logId: string, dto: ResolveControversyDto): Observable<ResolveControversyResponse>;
 }
 

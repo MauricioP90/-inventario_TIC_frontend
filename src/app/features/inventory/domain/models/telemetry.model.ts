@@ -4,6 +4,17 @@ export type TelemetryStatus =
   | 'CONTROVERSIA_UBICACION'
   | 'SIN_COORDENADAS_SEDE';
 
+export type ControversyResolutionStatus = 'PENDIENTE' | 'RESUELTA' | 'DESCARTADA';
+
+export type ControversyResolutionType =
+  | 'TRASLADO_REGULARIZADO'
+  | 'COORDENADA_SEDE_AJUSTADA'
+  | 'FALSO_POSITIVO_GPS'
+  | 'SABOTAJE_ATENDIDO'
+  | 'MANTENIMIENTO_REGISTRADO'
+  | 'AUTO_NORMALIZADA'
+  | 'OTRO';
+
 export interface ActivoTelemetryLog {
   id: string;
   activoId: string;
@@ -20,6 +31,23 @@ export interface ActivoTelemetryLog {
   notificationUuid?: string | null;
   observaciones?: string | null;
   reportedAt: string;
+  resolutionStatus?: ControversyResolutionStatus | null;
+  resolutionType?: ControversyResolutionType | null;
+  resolutionNotes?: string | null;
+  resolvedBy?: string | null;
+  resolvedAt?: string | null;
+}
+
+export interface ResolveControversyDto {
+  resolutionStatus?: 'RESUELTA' | 'DESCARTADA';
+  resolutionType: ControversyResolutionType;
+  resolutionNotes: string;
+  applyToAllOpenForActivo?: boolean;
+}
+
+export interface ResolveControversyResponse {
+  resolvedLog: ActivoTelemetryLog;
+  additionalClosedCount: number;
 }
 
 export interface TelemetrySettings {
@@ -48,4 +76,3 @@ export interface RegisterHeartbeatDto {
   toleranceKm?: number;
   forceAlert?: boolean;
 }
-

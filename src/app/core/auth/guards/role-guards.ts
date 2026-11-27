@@ -1,35 +1,35 @@
-import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { inject } from '@angular/core';
 import { RoleService } from '../services/role.service';
 
 /**
- * Guard para SIM Cards:
- * Solo accesible para usuarios autenticados con rol, excepto si su rol es exclusivamente Técnico.
+ * Guard para el módulo de SIM Cards:
+ * Gobernado dinámicamente por el permiso 'sim_cards:view' de la Matriz de Roles.
  */
 export const simCardGuard: CanActivateFn = () => {
   const roleService = inject(RoleService);
   const router = inject(Router);
 
-  if (roleService.hasAnyRole() && !roleService.isTecnico()) {
-    return true;
+  if (!roleService.canViewSimCards()) {
+    router.navigate(['/inventory']);
+    return false;
   }
 
-  router.navigate(['/products']);
-  return false;
+  return true;
 };
 
 /**
- * Guard para Mantenimiento:
- * Solo accesible para usuarios autenticados con rol, excepto si su rol es exclusivamente Consultor o Auxiliar de Inventario.
+ * Guard para el módulo de Mantenimiento:
+ * Gobernado dinámicamente por el permiso 'maintenance:view' de la Matriz de Roles.
  */
 export const maintenanceGuard: CanActivateFn = () => {
   const roleService = inject(RoleService);
   const router = inject(Router);
 
-  if (roleService.hasAnyRole() && !roleService.isConsultor() && !roleService.isAuxiliarInventario()) {
-    return true;
+  if (!roleService.canViewMaintenance()) {
+    router.navigate(['/inventory']);
+    return false;
   }
 
-  router.navigate(['/products']);
-  return false;
+  return true;
 };
