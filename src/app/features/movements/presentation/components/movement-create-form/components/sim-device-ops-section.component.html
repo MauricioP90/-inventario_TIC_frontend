@@ -1,0 +1,270 @@
+<!-- Flujo Operaciones SIM en Celulares / Equipos -->
+<div class="space-y-1.5">
+  <div class="flex items-center justify-between">
+    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Celular o Equipo Destino *</label>
+    @if (_selectedActivo()) {
+      <span class="text-[11px] font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-200">
+        Equipo seleccionado
+      </span>
+    }
+  </div>
+
+  <div class="relative group">
+    <input type="text"
+           [ngModel]="searchQuery()"
+           (input)="onSearchInput($any($event.target).value)"
+           placeholder="Buscar Celular por Placa, Serie, Marca o Modelo..."
+           class="w-full pl-4 pr-10 py-3 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all text-sm">
+
+    @if (searchQuery() || _selectedActivo()) {
+      <button type="button" (click)="clearSelection()"
+              class="absolute right-3 top-3 text-slate-300 hover:text-slate-500 transition-colors cursor-pointer">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    }
+
+    @if (searchQuery()) {
+      <div class="absolute z-20 w-full bg-white border border-slate-200 rounded-xl mt-1 shadow-2xl max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+        @for (activo of filteredActivos(); track activo.id) {
+          <div (click)="selectActivo(activo)"
+               class="p-3.5 hover:bg-slate-50 cursor-pointer border-b border-slate-50 last:border-none flex flex-col gap-0.5 transition-colors">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-bold text-slate-800">{{ activo.placa }}</p>
+              <span class="text-[9px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-bold uppercase">{{ activo.location?.nombre || 'Sede N/A' }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <p class="text-[10px] text-slate-500">{{ activo.marca }} {{ activo.modelo || '' }} - S/N: {{ activo.serial }}</p>
+              <span class="text-[11px] text-purple-700 font-bold hover:underline">Seleccionar</span>
+            </div>
+          </div>
+        } @empty {
+          <div class="p-4 text-center">
+            <p class="text-xs text-slate-400 italic">No se encontraron equipos...</p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Vista Previa del Equipo Seleccionado -->
+@if (_selectedActivo()) {
+  <div class="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-3 mt-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center text-lg font-bold">📱</div>
+        <div>
+          <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+            {{ _selectedActivo()?.placa }}
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              {{ _selectedActivo()?.marca }} {{ _selectedActivo()?.modelo || '' }}
+            </span>
+          </h4>
+          <p class="text-xs text-slate-400 font-mono">Serial: {{ _selectedActivo()?.serial || 'N/A' }}</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+          📍 {{ _selectedActivo()?.location?.nombre || 'Sede N/A' }}
+        </span>
+        <p class="text-[11px] text-slate-500 mt-1">
+          Custodio: <strong class="text-slate-700">{{ _selectedActivo()?.responsible?.nombre || 'Sin Custodio' }}</strong>
+        </p>
+      </div>
+    </div>
+
+    @if (_selectedActivo()?.simCards && _selectedActivo()!.simCards!.length > 0) {
+      <div class="pt-2 border-t border-slate-100 flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-bold text-slate-500">SIM Cards actuales ({{ _selectedActivo()!.simCards!.length }}/2):</span>
+        @for (sim of _selectedActivo()!.simCards; track sim.id) {
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-100 font-medium">
+            📱 {{ sim.numero }} ({{ sim.operador }})
+          </span>
+        }
+      </div>
+    } @else {
+      <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-400 italic">
+        Sin SIM Cards asignadas actualmente (0/2 slots ocupados).
+      </div>
+    }
+  </div>
+
+  <!-- CONFIGURACIÓN SIMCARD -->
+  <div class="border-2 border-dashed border-purple-300 bg-purple-50/10 rounded-2xl p-6 space-y-6 animate-in fade-in slide-in-from-top-2 duration-200 mt-4">
+    <h3 class="text-sm font-bold text-purple-700 flex items-center gap-2">
+      <span>📱</span> Configuración de SIM Card
+    </h3>
+
+    @if (_movementType() === 'SIM_ASIGNACION' && _selectedActivo()?.simCards?.length === 2) {
+      <div class="bg-red-50 text-red-700 border border-red-200 rounded-xl p-4 text-xs font-bold flex items-center gap-2">
+        <span>🚫</span> BLOQUEADO: Este equipo ya tiene 2 SIMs asignadas ({{ _selectedActivo()?.simCards?.[0]?.numero }}, {{ _selectedActivo()?.simCards?.[1]?.numero }}). No puedes asignar más.
+      </div>
+    }
+
+    <!-- Selector de SIM a reemplazar cuando es SIM_CAMBIO -->
+    @if (_movementType() === 'SIM_CAMBIO') {
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">¿Cuál SIM del equipo deseas reemplazar? *</label>
+        <div class="flex flex-col gap-2">
+          @for (sim of _selectedActivo()?.simCards; track sim.id; let i = $index) {
+            <label class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
+              <input type="radio" name="simToReplace" [value]="sim" [ngModel]="selectedSimToReplace" (ngModelChange)="onSimToReplaceChange($event)" class="text-purple-600 focus:ring-purple-500">
+              <span class="text-sm text-slate-700 font-medium">📱 SIM {{ i + 1 }}: {{ sim.numero }} ({{ sim.operador }})</span>
+            </label>
+          } @empty {
+            <p class="text-xs text-slate-400 italic">Este equipo no tiene SIMs asignadas para reemplazar.</p>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Selector compartido de SIM Card disponible en Bodega (para SIM_ASIGNACION y SIM_CAMBIO) -->
+    @if ((_movementType() === 'SIM_ASIGNACION' && (_selectedActivo()?.simCards?.length || 0) < 2) || _movementType() === 'SIM_CAMBIO') {
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Seleccionar SIM Card Disponible *</label>
+        @if (availableBodegaSimsInOrigin().length === 0) {
+          <div class="p-4 bg-amber-50 border border-amber-200/80 rounded-xl space-y-2.5 animate-in fade-in">
+            <div class="flex items-center gap-2 text-amber-900 font-bold text-xs">
+              <span>⚠️</span>
+              <span>No hay SIM Cards disponibles en BODEGA en {{ _selectedActivo()?.location?.nombre || 'esta sede' }}.</span>
+            </div>
+            @if (otherLocationsWithAvailableSims().length > 0) {
+              <p class="text-[11px] text-amber-800 leading-relaxed">
+                Hay SIM Cards disponibles en otras sedes: <span class="font-bold">{{ otherLocationsWithAvailableSimsText() }}</span>.
+              </p>
+              <button type="button"
+                      (click)="requestSimTransfer.emit()"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer">
+                <span>🚚</span> Solicitar traslado de SIM a esta sede →
+              </button>
+            } @else {
+              <p class="text-[11px] text-amber-800">Actualmente no hay ninguna SIM Card en estado BODEGA en ninguna sede del sistema.</p>
+            }
+          </div>
+        } @else {
+          <div class="relative">
+            <input type="text"
+                   [(ngModel)]="simSearchQuery"
+                   placeholder="Escriba número o ICCID..."
+                   (focus)="showSimDropdown = true"
+                   (input)="showSimDropdown = true"
+                   class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all text-sm">
+
+            @if (showSimDropdown && filteredBodegaSims().length > 0) {
+              <div class="absolute z-30 w-full bg-white border border-slate-200 rounded-xl mt-1 shadow-2xl max-h-40 overflow-y-auto">
+                @for (sim of filteredBodegaSims(); track sim.id) {
+                  <div (click)="selectSimForAssign(sim)"
+                       class="p-3 hover:bg-purple-50 cursor-pointer border-b border-slate-50 last:border-none flex flex-col gap-0.5 transition-colors">
+                    <p class="text-sm font-bold text-slate-800">{{ sim.numero }}</p>
+                    <div class="flex items-center justify-between">
+                      <p class="text-[10px] text-slate-500">ICCID: {{ sim.iccid }}</p>
+                      <span class="text-[9px] bg-purple-50 text-purple-600 px-1.5 py-0.5 rounded font-bold uppercase">{{ sim.operador }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      @if (_movementType() === 'SIM_CAMBIO') {
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ubicación de BODEGA para la SIM que sale</label>
+          <div class="px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 flex items-center justify-between">
+            <span>📍 {{ _selectedActivo()?.location?.nombre || 'Sede actual del equipo' }}</span>
+            <span class="text-[10px] bg-slate-200/80 text-slate-600 px-2 py-0.5 rounded-full font-semibold">Sede actual del activo</span>
+          </div>
+          <p class="text-[11px] text-slate-500">La SIM saliente queda registrada en BODEGA en esta misma sede física.</p>
+        </div>
+      }
+    }
+
+    <!-- FORM: Retiro individual de SIM -->
+    @if (_movementType() === 'SIM_RETIRO') {
+      <div class="space-y-4">
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Seleccionar SIM a Retirar del Equipo *</label>
+          <select [ngModel]="selectedSimToRemove"
+                  (ngModelChange)="onSimToRemoveChange($event)"
+                  class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none appearance-none text-sm transition-all">
+            <option [ngValue]="null">Seleccione...</option>
+            @for (sim of _selectedActivo()?.simCards; track sim.id) {
+              <option [ngValue]="sim">{{ sim.numero }} ({{ sim.operador }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Nuevo Estado de la SIM *</label>
+          <select [ngModel]="removedSimNewState"
+                  (ngModelChange)="onRemovedSimNewStateChange($event)"
+                  class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none appearance-none text-sm transition-all">
+            <option value="BODEGA">Bodega</option>
+            <option value="BAJA">Baja</option>
+          </select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ubicación donde quedará la SIM</label>
+          <div class="px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 flex items-center justify-between">
+            <span>📍 {{ _selectedActivo()?.location?.nombre || 'Sede actual del equipo' }}</span>
+            <span class="text-[10px] bg-slate-200/80 text-slate-600 px-2 py-0.5 rounded-full font-semibold">Sede actual del activo</span>
+          </div>
+          <p class="text-[11px] text-slate-500">La SIM retirada permanecerá en la sede física actual del equipo.</p>
+        </div>
+      </div>
+    }
+
+    <!-- FORM: Retiro total de SIMs -->
+    @if (_movementType() === 'SIM_RETIRO_TOTAL') {
+      <div class="space-y-6">
+        @for (sim of _selectedActivo()?.simCards; track sim.id; let i = $index) {
+          <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-4">
+            <p class="text-sm font-bold text-purple-700">📱 SIM {{ i + 1 }}: {{ sim.numero }} ({{ sim.operador }})</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Ubicación destino SIM {{ i + 1 }}</label>
+                <div class="px-3 py-2.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 flex items-center justify-between">
+                  <span>📍 {{ _selectedActivo()?.location?.nombre || 'Sede actual' }}</span>
+                  <span class="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-medium">Sede actual</span>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="text-[10px] font-bold text-slate-500 uppercase">Nuevo estado SIM {{ i + 1 }} *</label>
+                <select [ngModel]="simStates[i]"
+                        (ngModelChange)="onSimStateItemChange(i, $event)"
+                        class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none focus:border-purple-500">
+                  <option value="BODEGA">Bodega</option>
+                  <option value="BAJA">Baja</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-xs text-slate-400 italic">Este equipo no tiene SIMs asignadas para retirar.</p>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Custodio / Responsable del Equipo -->
+  <div class="space-y-1.5 mt-4">
+    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+      Custodio / Responsable del Equipo *
+      @if (_responsibleId()) {
+        <span class="text-emerald-500 text-[10px] font-bold normal-case">✓ Asignado</span>
+      }
+    </label>
+    <select [ngModel]="_responsibleId()"
+            (ngModelChange)="onResponsibleChange($event)"
+            class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all text-sm appearance-none font-medium text-slate-700">
+      <option value="">Seleccione el responsable...</option>
+      @for (resp of availableResponsiblesInOrigin(); track resp.id) {
+        <option [value]="resp.id">{{ resp.nombre }}{{ resp.area?.nombre ? ' — ' + resp.area?.nombre : '' }}</option>
+      }
+    </select>
+  </div>
+}
