@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import Keycloak from 'keycloak-js';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, firstValueFrom, of, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AppRole,
@@ -34,10 +34,11 @@ export class RoleService {
   );
   public roleDefinitions = signal<RoleDefinitionDto[]>([]);
   public permissionDefinitions = signal<PermissionDefinitionDto[]>([]);
+  private matrixLoadedPromise: Promise<void> | null = null;
 
   constructor() {
     if (this.keycloak.authenticated) {
-      this.fetchMatrixFromBackend();
+      this.ensureMatrixLoaded();
     }
   }
 
@@ -71,17 +72,26 @@ export class RoleService {
     return normalized;
   }
 
-  public fetchMatrixFromBackend(): void {
-    this.http.get<RolePermissionsResponseDto>(this.apiUrl).subscribe({
-      next: (res) => {
+  public ensureMatrixLoaded(): Promise<void> {
+    if (!this.keycloak.authenticated) return Promise.resolve();
+    if (!this.matrixLoadedPromise) {
+      this.matrixLoadedPromise = this.fetchMatrixFromBackend();
+    }
+    return this.matrixLoadedPromise;
+  }
+
+  public fetchMatrixFromBackend(): Promise<void> {
+    const req$ = this.http.get<RolePermissionsResponseDto>(this.apiUrl).pipe(
+      tap((res) => {
         if (res?.matrix) this.matrix.set(res.matrix);
         if (res?.roles) this.roleDefinitions.set(res.roles);
         if (res?.permissions) this.permissionDefinitions.set(res.permissions);
-      },
-      error: () => {
-        // Fallback silencioso a DEFAULT_FRONTEND_MATRIX
-      }
-    });
+      }),
+      catchError(() => of(null))
+    );
+    const promise = firstValueFrom(req$).then(() => void 0);
+    this.matrixLoadedPromise = promise;
+    return promise;
   }
 
   public updateRolePermissions(role: AppRole, permissions: Record<PermissionKey, boolean>): Observable<any> {
