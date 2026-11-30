@@ -1,5 +1,6 @@
 import { Component, signal, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { TiposTabComponent } from '../../components/tipos-tab/tipos-tab.component';
 import { NotificacionesTabComponent } from '../../components/notificaciones-tab/notificaciones-tab.component';
 import { CargosTabComponent } from '../../components/cargos-tab/cargos-tab.component';
@@ -7,6 +8,7 @@ import { SoftwareTabComponent } from '../../components/software-tab/software-tab
 import { TelemetriaTabComponent } from '../../components/telemetria-tab/telemetria-tab.component';
 import { RolesPermisosTabComponent } from '../../components/roles-permisos-tab/roles-permisos-tab.component';
 import { RoleService } from '../../../../../core/auth/services/role.service';
+import { environment } from '../../../../../../environments/environment';
 
 @Component({
   selector: 'app-catalogs',
@@ -30,7 +32,21 @@ import { RoleService } from '../../../../../core/auth/services/role.service';
           <p class="text-sm text-slate-500 mt-0.5">Gestión de datos maestros, tipos de activo y matriz de notificaciones automáticas</p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          @if (roleService.canAccessSwagger()) {
+            <button
+              type="button"
+              (click)="openSwaggerDocs()"
+              [disabled]="openingSwagger()"
+              class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer"
+              title="Abrir documentación técnica OpenAPI (Swagger) en pestaña nueva"
+              id="btn-open-swagger"
+            >
+              <span>📖</span>
+              <span>{{ openingSwagger() ? 'Abriendo API...' : 'Documentación API (Swagger)' }}</span>
+            </button>
+          }
+
           @if (activeTab() === 'tipos') {
             <button
               (click)="openNewTipo()"
@@ -240,13 +256,43 @@ export class CatalogsComponent {
   @ViewChild('softwareTab') softwareTab?: SoftwareTabComponent;
 
   public roleService = inject(RoleService);
+  private http = inject(HttpClient);
   activeTab = signal<'tipos' | 'notificaciones' | 'cargos' | 'software' | 'telemetria' | 'roles'>('tipos');
 
   tiposCount = signal(0);
   recipientsCount = signal(0);
   cargosCount = signal(0);
+  openingSwagger = signal(false);
 
   toast = signal<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  openSwaggerDocs() {
+    if (!this.roleService.canAccessSwagger() || this.openingSwagger()) return;
+    const docsWin = window.open('about:blank', '_blank');
+    this.openingSwagger.set(true);
+
+    this.http.post<{ launchPath: string }>(`${environment.apiUrl}/docs/session`, {}).subscribe({
+      next: (res) => {
+        this.openingSwagger.set(false);
+        const baseOrigin = environment.apiUrl.replace(/\/api\/?$/, '');
+        const launchUrl = `${baseOrigin}${res.launchPath}`;
+        if (docsWin) {
+          docsWin.opener = null;
+          docsWin.location.href = launchUrl;
+        } else {
+          window.open(launchUrl, '_blank', 'noopener,noreferrer');
+        }
+      },
+      error: (err) => {
+        this.openingSwagger.set(false);
+        docsWin?.close();
+        this.onShowToast({
+          type: 'error',
+          message: err?.error?.message || 'No se pudo abrir la documentación Swagger.'
+        });
+      }
+    });
+  }
 
   openNewTipo() {
     this.tiposTab?.openNewForm();

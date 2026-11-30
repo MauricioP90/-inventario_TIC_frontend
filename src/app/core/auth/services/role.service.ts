@@ -157,6 +157,7 @@ export class RoleService {
   readonly canManageLocations = computed(() => this.hasPermission('locations:manage'));
   readonly canManageResponsables = computed(() => this.hasPermission('responsables:manage'));
   readonly canAccessCatalogs = computed(() => this.hasPermission('catalogs:access'));
+  readonly canAccessSwagger = computed(() => this.hasPermission('swagger:access'));
   readonly canManagePermissions = computed(() => this.isSuperAdmin());
 
   readonly userName = computed(() => {
