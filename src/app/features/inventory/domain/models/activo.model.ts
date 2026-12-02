@@ -1,6 +1,7 @@
 import { Location } from "../../../locations/domain/models/location.model";
 import { Responsable } from "../../../responsables/domain/models/responsable.model";
 import { Area } from "../../../responsables/domain/models/area.model";
+import { SimCard } from "../../../sim-cards/domain/models/sim-card.model";
 
 export enum EstadoActivo {
   DISPONIBLE = 'DISPONIBLE',
@@ -35,12 +36,12 @@ export interface Activo {
   area?: Area;
   tipo?: string;
   tipoActivo?: { id: string; nombre: string; estado?: string; admiteSoftware?: boolean; admiteTelemetria?: boolean; admiteSim?: boolean };
-  simCards?: any[];
-  simCard?: any;
+  simCards?: SimCard[];
+  simCard?: SimCard | null;
   precioCompra?: number;
 }
 
-export type CreateActivoDto = Omit<Activo, 'id' | 'location' | 'responsible' | 'area' | 'simCards'> & {
+export type CreateActivoDto = Omit<Activo, 'id' | 'location' | 'responsible' | 'area' | 'simCards' | 'simCard'> & {
   justification?: string;
   changedByUser?: string;
   maintenanceModalidad?: string;

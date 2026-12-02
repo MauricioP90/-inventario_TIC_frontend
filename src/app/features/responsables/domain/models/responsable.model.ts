@@ -1,12 +1,13 @@
 import { Area } from './area.model';
 import { Cargo } from './cargo.model';
+import { Location } from '../../../locations/domain/models/location.model';
 
 export interface Responsable {
   id: string;
   nombre: string;
   email: string;
   telefono: string;
-  role?: any;
+  role?: Cargo | string | null;
   area?: Area | null;
   cargo?: Cargo | null;
   tipoDocumento?: string;
@@ -22,18 +23,9 @@ export interface Responsable {
   estado: 'ACTIVO' | 'INACTIVO';
   locationIds: string[];
   // Campos visuales opcionales (mapeados desde el adapter)
-  locations?: any[]; 
+  locations?: Location[];
   totalActivos?: number;
   totalSIMCards?: number;
-}
-
-export interface Location {
-  id: string;
-  code: string;
-  nombre: string;
-  coordenadas?: string | null;
-  responsibleIds: string[];
-  estado: 'ACTIVO' | 'INACTIVO';
 }
 
 export type CreateResponsableDto = Omit<Responsable, 'id' | 'locations' | 'totalActivos' | 'totalSIMCards'>;
