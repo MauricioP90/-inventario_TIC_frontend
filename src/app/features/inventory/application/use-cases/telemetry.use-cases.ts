@@ -3,6 +3,8 @@ import { Observable } from 'rxjs';
 import { TelemetryRepository } from '../../domain/repositories/telemetry.repository';
 import {
   ActivoTelemetryLog,
+  DeviceEnrollmentTicket,
+  TelemetryDeviceToken,
   TelemetryOverviewResponse,
   TelemetrySettings,
   RegisterHeartbeatDto,
@@ -23,8 +25,8 @@ export class GetTelemetryOverviewUseCase {
 export class GetActivoTelemetryHistoryUseCase {
   private repo = inject(TelemetryRepository);
 
-  execute(activoId: string): Observable<ActivoTelemetryLog[]> {
-    return this.repo.getHistoryByActivo(activoId);
+  execute(activoId: string, limit: number = 200): Observable<ActivoTelemetryLog[]> {
+    return this.repo.getHistoryByActivo(activoId, limit);
   }
 }
 
@@ -64,3 +66,38 @@ export class ResolveTelemetryControversyUseCase {
   }
 }
 
+@Injectable({ providedIn: 'root' })
+export class IssueDeviceEnrollmentTicketUseCase {
+  private repo = inject(TelemetryRepository);
+
+  execute(activoId: string): Observable<DeviceEnrollmentTicket> {
+    return this.repo.issueEnrollmentTicket(activoId);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class GetActivoDeviceTokensUseCase {
+  private repo = inject(TelemetryRepository);
+
+  execute(activoId: string): Observable<TelemetryDeviceToken[]> {
+    return this.repo.getActivoDeviceTokens(activoId);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class GetFleetDeviceTokensUseCase {
+  private repo = inject(TelemetryRepository);
+
+  execute(): Observable<TelemetryDeviceToken[]> {
+    return this.repo.getFleetDeviceTokens();
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class RevokeDeviceTokenUseCase {
+  private repo = inject(TelemetryRepository);
+
+  execute(tokenId: string, reason?: string): Observable<TelemetryDeviceToken> {
+    return this.repo.revokeDeviceToken(tokenId, reason);
+  }
+}

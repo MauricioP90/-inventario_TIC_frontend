@@ -21,8 +21,10 @@ export interface ActivoTelemetryLog {
   placa: string;
   reportedCoords: string;
   reportedIp?: string | null;
+  ipAddress?: string | null;
   expectedLocationId?: string | null;
   expectedLocationName?: string | null;
+  expectedCoords?: string | null;
   detectedLocationId?: string | null;
   detectedLocationName?: string | null;
   distanceKm?: number | null;
@@ -31,6 +33,8 @@ export interface ActivoTelemetryLog {
   bateriaNivel?: number | null;
   bateriaCargando?: boolean | null;
   redTipo?: string | null;
+  isMock?: boolean;
+  tamperingAlert?: string | null;
   status: TelemetryStatus;
   alertSent: boolean;
   notificationUuid?: string | null;
@@ -85,4 +89,32 @@ export interface RegisterHeartbeatDto {
   bateriaNivel?: number;
   bateriaCargando?: boolean;
   redTipo?: string;
+}
+
+export type TelemetryDeviceTokenStatus = 'ACTIVE' | 'REVOKED' | 'EXPIRED';
+
+export interface TelemetryDeviceToken {
+  id: string;
+  activoId: string;
+  placa: string;
+  tokenPrefix: string;
+  status: TelemetryDeviceTokenStatus;
+  deviceFingerprint: string | null;
+  issuedBy: string | null;
+  issuedAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  revokedBy: string | null;
+  revokeReason: string | null;
+}
+
+export interface DeviceEnrollmentTicket {
+  ticketId: string;
+  activoId: string;
+  placa: string;
+  enrollmentCode: string;
+  qrPayload: string;
+  expiresAt: string;
+  ttlMinutes: number;
 }

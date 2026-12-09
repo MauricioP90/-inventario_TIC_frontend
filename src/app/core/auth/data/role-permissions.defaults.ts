@@ -28,6 +28,7 @@ export type PermissionKey =
   | 'responsables:manage'
   | 'reports:view'
   | 'catalogs:access'
+  | 'telemetry:enroll'
   | 'swagger:access'
   | 'permissions:manage';
 
@@ -83,6 +84,7 @@ export const FALLBACK_PERMISSIONS: PermissionDefinitionDto[] = [
   { key: 'responsables:manage', module: '7. Responsables (/responsables)', label: 'Crear y Editar Responsables', description: 'Habilita + Nuevo Responsable y edición de funcionarios.' },
   { key: 'reports:view', module: '8. Reportes y Auditoría (/reports)', label: 'Consultar y Exportar Reportes', description: 'Acceder a /reports (Altas, Bajas, Mantenimientos, Movimientos) y exportar CSV.' },
   { key: 'catalogs:access', module: '9. Catálogos, Notificaciones y Gobernanza (/catalogs)', label: 'Gestionar Catálogos Maestros, Destinatarios y Telemetría', description: 'Acceso a /catalogs (Tipos, Modelos, Áreas, Cargos, Apps, Destinatarios y Telemetría GPS).' },
+  { key: 'telemetry:enroll', module: '9. Catálogos, Notificaciones y Gobernanza (/catalogs)', label: 'Enrolar y Revocar Dispositivos de Telemetría (QR / Token M2M)', description: 'Generar tickets QR de un solo uso y revocar tokens individuales M2M.' },
   { key: 'swagger:access', module: '9. Catálogos, Notificaciones y Gobernanza (/catalogs)', label: 'Acceso a Documentación OpenAPI (/api-docs)', description: 'Abrir el portal interactivo Swagger UI del backend.' },
   { key: 'permissions:manage', module: '9. Catálogos, Notificaciones y Gobernanza (/catalogs)', label: 'Administrar Matriz de Roles y Permisos', description: 'Exclusivo de Super Administrador (bloqueado por seguridad).', superAdminOnly: true }
 ];
@@ -96,7 +98,7 @@ export const DEFAULT_FRONTEND_MATRIX: Record<AppRole, Record<PermissionKey, bool
     'maintenance:view': true, 'maintenance:manage': true,
     'locations:view': true, 'locations:manage': true,
     'responsables:view': true, 'responsables:manage': true,
-    'reports:view': true, 'catalogs:access': true, 'swagger:access': true, 'permissions:manage': true
+    'reports:view': true, 'catalogs:access': true, 'telemetry:enroll': true, 'swagger:access': true, 'permissions:manage': true
   },
   admin: {
     'activos:view': true, 'activos:create': true, 'activos:edit': true, 'activos:view_precio_compra': true,
@@ -106,7 +108,7 @@ export const DEFAULT_FRONTEND_MATRIX: Record<AppRole, Record<PermissionKey, bool
     'maintenance:view': true, 'maintenance:manage': true,
     'locations:view': true, 'locations:manage': true,
     'responsables:view': true, 'responsables:manage': true,
-    'reports:view': true, 'catalogs:access': false, 'swagger:access': false, 'permissions:manage': false
+    'reports:view': true, 'catalogs:access': false, 'telemetry:enroll': true, 'swagger:access': false, 'permissions:manage': false
   },
   coordinador: {
     'activos:view': true, 'activos:create': false, 'activos:edit': true, 'activos:view_precio_compra': false,
@@ -116,7 +118,7 @@ export const DEFAULT_FRONTEND_MATRIX: Record<AppRole, Record<PermissionKey, bool
     'maintenance:view': true, 'maintenance:manage': false,
     'locations:view': true, 'locations:manage': true,
     'responsables:view': true, 'responsables:manage': true,
-    'reports:view': true, 'catalogs:access': false, 'swagger:access': false, 'permissions:manage': false
+    'reports:view': true, 'catalogs:access': false, 'telemetry:enroll': false, 'swagger:access': false, 'permissions:manage': false
   },
   tecnico: {
     'activos:view': true, 'activos:create': false, 'activos:edit': true, 'activos:view_precio_compra': false,
@@ -126,7 +128,7 @@ export const DEFAULT_FRONTEND_MATRIX: Record<AppRole, Record<PermissionKey, bool
     'maintenance:view': true, 'maintenance:manage': true,
     'locations:view': true, 'locations:manage': false,
     'responsables:view': true, 'responsables:manage': false,
-    'reports:view': true, 'catalogs:access': false, 'swagger:access': false, 'permissions:manage': false
+    'reports:view': true, 'catalogs:access': false, 'telemetry:enroll': true, 'swagger:access': false, 'permissions:manage': false
   },
   auxiliar_inventario: {
     'activos:view': true, 'activos:create': false, 'activos:edit': false, 'activos:view_precio_compra': false,
@@ -136,7 +138,7 @@ export const DEFAULT_FRONTEND_MATRIX: Record<AppRole, Record<PermissionKey, bool
     'maintenance:view': false, 'maintenance:manage': false,
     'locations:view': true, 'locations:manage': false,
     'responsables:view': true, 'responsables:manage': true,
-    'reports:view': true, 'catalogs:access': false, 'swagger:access': false, 'permissions:manage': false
+    'reports:view': true, 'catalogs:access': false, 'telemetry:enroll': false, 'swagger:access': false, 'permissions:manage': false
   },
   consultor: {
     'activos:view': true, 'activos:create': false, 'activos:edit': false, 'activos:view_precio_compra': false,
@@ -146,6 +148,6 @@ export const DEFAULT_FRONTEND_MATRIX: Record<AppRole, Record<PermissionKey, bool
     'maintenance:view': false, 'maintenance:manage': false,
     'locations:view': true, 'locations:manage': false,
     'responsables:view': true, 'responsables:manage': false,
-    'reports:view': true, 'catalogs:access': false, 'swagger:access': false, 'permissions:manage': false
+    'reports:view': true, 'catalogs:access': false, 'telemetry:enroll': false, 'swagger:access': false, 'permissions:manage': false
   }
 };

@@ -4,13 +4,24 @@ import { RouterModule } from '@angular/router';
 import { Activo } from '../../domain/models/activo.model';
 import { InstalledSoftwareEvaluation } from '../../../catalogs/domain/models/software.model';
 import { GetActivoInstalledSoftwareUseCase } from '../../../catalogs/application/use-cases/software.use-cases';
-import { ActivoTelemetryLog } from '../../domain/models/telemetry.model';
-import { GetActivoTelemetryHistoryUseCase } from '../../application/use-cases/telemetry.use-cases';
+import {
+  ActivoTelemetryLog,
+  TelemetryDeviceToken
+} from '../../domain/models/telemetry.model';
+import {
+  GetActivoDeviceTokensUseCase,
+  GetActivoTelemetryHistoryUseCase
+} from '../../application/use-cases/telemetry.use-cases';
+import { ActivoTelemetryPanelComponent } from './activo-telemetry-panel.component';
+import {
+  TelemetryEnrollModalComponent,
+  TelemetryEnrollTarget
+} from '../../../../shared/components/telemetry-enroll-modal/telemetry-enroll-modal.component';
 
 @Component({
   selector: 'app-inventory-table',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, ActivoTelemetryPanelComponent, TelemetryEnrollModalComponent],
   template: `
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
       <table class="w-full text-sm">
@@ -225,99 +236,13 @@ import { GetActivoTelemetryHistoryUseCase } from '../../application/use-cases/te
 
                       <!-- Bloque de Telemetría y Geocerca (Solo para tipos que admiten telemetría) -->
                       @if (admitsTelemetry(activo)) {
-                        <div class="pt-3 border-t border-slate-200/70 space-y-2.5">
-                          <div class="flex flex-wrap items-center justify-between gap-2">
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                              <span>📡</span> Telemetría de Arranque y Geocerca (GPS)
-                            </h4>
-                          </div>
-
-                          @if (telemetryMap()[activo.id]?.loading) {
-                            <div class="p-3 bg-white border border-slate-200 rounded-xl flex items-center gap-2 text-xs text-slate-500">
-                              <div class="animate-spin h-3.5 w-3.5 border-2 border-indigo-600 border-t-transparent rounded-full"></div>
-                              <span>Consultando último reporte de ubicación...</span>
-                            </div>
-                          } @else if (telemetryMap()[activo.id]?.latest; as latestLog) {
-                            <div
-                              class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all"
-                              [ngClass]="{
-                                'bg-emerald-50/50 border-emerald-200': latestLog.status === 'CONFORME',
-                                'bg-teal-50/60 border-teal-200': isResolvedControversy(latestLog),
-                                'bg-blue-50/50 border-blue-200': latestLog.status === 'EN_TRANSITO_AUTORIZADO',
-                                'bg-rose-50/70 border-rose-300': isOpenControversy(latestLog),
-                                'bg-white border-slate-200': latestLog.status === 'SIN_COORDENADAS_SEDE'
-                              }">
-                              <div class="space-y-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                  @if (latestLog.status === 'CONFORME') {
-                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                      🟢 En Sede Autorizada ({{ latestLog.distanceKm ?? 0 }} km)
-                                    </span>
-                                  } @else if (latestLog.status === 'EN_TRANSITO_AUTORIZADO') {
-                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
-                                      🔵 En Tránsito / Taller Autorizado ({{ latestLog.distanceKm ?? 0 }} km)
-                                    </span>
-                                  } @else if (isResolvedControversy(latestLog)) {
-                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
-                                      ✅ Controversia {{ latestLog.resolutionStatus === 'DESCARTADA' ? 'Descartada' : 'Resuelta' }} ({{ latestLog.resolutionType || 'RESUELTA' }})
-                                    </span>
-                                  } @else if (isOpenControversy(latestLog)) {
-                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 animate-pulse">
-                                      🚨 Controversia de Ubicación · Desviación de {{ latestLog.distanceKm }} km
-                                    </span>
-                                  } @else {
-                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                                      ⚪ Sede sin coordenadas GPS
-                                    </span>
-                                  }
-                                  <span class="text-[10px] text-slate-400">
-                                    Último arranque: {{ latestLog.reportedAt | date:'dd/MM/yyyy HH:mm' }}
-                                  </span>
-                                </div>
-                                <p class="text-xs text-slate-700 font-medium">
-                                  {{ latestLog.observaciones }}
-                                </p>
-                                @if (isResolvedControversy(latestLog)) {
-                                  <p class="text-[11px] text-teal-700 font-medium">
-                                    Cierre registrado{{ latestLog.resolvedBy ? ' por ' + latestLog.resolvedBy : '' }}: "{{ latestLog.resolutionNotes || 'Regularizada en sistema' }}". En espera del próximo latido GPS en sede.
-                                  </p>
-                                }
-                                @if (latestLog.bateriaNivel !== null && latestLog.bateriaNivel !== undefined || latestLog.redTipo || latestLog.precisionMetros !== null && latestLog.precisionMetros !== undefined) {
-                                  <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                    @if (latestLog.bateriaNivel !== null && latestLog.bateriaNivel !== undefined) {
-                                      <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
-                                        🔋 {{ latestLog.bateriaNivel }}%{{ latestLog.bateriaCargando ? ' ⚡' : '' }}
-                                      </span>
-                                    }
-                                    @if (latestLog.redTipo) {
-                                      <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
-                                        📶 {{ latestLog.redTipo }}
-                                      </span>
-                                    }
-                                    @if (latestLog.precisionMetros !== null && latestLog.precisionMetros !== undefined) {
-                                      <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
-                                        🎯 ±{{ latestLog.precisionMetros }} m{{ latestLog.gpsProveedor ? ' (' + latestLog.gpsProveedor + ')' : '' }}
-                                      </span>
-                                    }
-                                  </div>
-                                }
-                              </div>
-
-                              <div class="flex items-center gap-2 shrink-0">
-                                <a
-                                  [href]="'https://www.google.com/maps?q=' + latestLog.reportedCoords"
-                                  target="_blank"
-                                  class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-2xs transition-all">
-                                  🗺️ Mapa ({{ latestLog.reportedCoords }})
-                                </a>
-                              </div>
-                            </div>
-                          } @else {
-                            <div class="p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-400 italic">
-                              Este dispositivo aún no registra reportes automáticos de arranque.
-                            </div>
-                          }
-                        </div>
+                        <app-activo-telemetry-panel
+                          [activo]="activo"
+                          [loading]="telemetryMap()[activo.id]?.loading || false"
+                          [latestLog]="telemetryMap()[activo.id]?.latest || null"
+                          [historyLogs]="telemetryMap()[activo.id]?.history || []"
+                          [activeToken]="deviceTokenMap()[activo.id] || null"
+                          (requestEnroll)="openEnrollModal($event)" />
                       }
                     </div>
 
@@ -389,11 +314,31 @@ import { GetActivoTelemetryHistoryUseCase } from '../../application/use-cases/te
         </tbody>
       </table>
     </div>
+
+    @if (modalNotice(); as notice) {
+      <div
+        class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-bold border transition-all"
+        [class.bg-emerald-900]="notice.type === 'success'"
+        [class.text-emerald-100]="notice.type === 'success'"
+        [class.border-emerald-700]="notice.type === 'success'"
+        [class.bg-rose-900]="notice.type === 'error'"
+        [class.text-rose-100]="notice.type === 'error'"
+        [class.border-rose-700]="notice.type === 'error'">
+        {{ notice.message }}
+      </div>
+    }
+
+    <app-telemetry-enroll-modal
+      [target]="enrollTarget()"
+      (close)="enrollTarget.set(null)"
+      (tokenChanged)="onTokenChanged()"
+      (notify)="showModalNotice($event)" />
   `
 })
 export class InventoryTableComponent {
   private readonly getInstalledSoftwareUC = inject(GetActivoInstalledSoftwareUseCase);
   private readonly getTelemetryHistoryUC = inject(GetActivoTelemetryHistoryUseCase);
+  private readonly getActivoDeviceTokensUC = inject(GetActivoDeviceTokensUseCase);
 
   @Input() activos: Activo[] = [];
   @Input() typeMap: Record<string, any> = {};
@@ -406,7 +351,10 @@ export class InventoryTableComponent {
 
   expandedActivoId = signal<string | null>(null);
   softwareMap = signal<Record<string, { loading: boolean; error: string | null; items: InstalledSoftwareEvaluation[] }>>({});
-  telemetryMap = signal<Record<string, { loading: boolean; latest: ActivoTelemetryLog | null }>>({});
+  telemetryMap = signal<Record<string, { loading: boolean; latest: ActivoTelemetryLog | null; history: ActivoTelemetryLog[] }>>({});
+  deviceTokenMap = signal<Record<string, TelemetryDeviceToken | null>>({});
+  enrollTarget = signal<TelemetryEnrollTarget | null>(null);
+  modalNotice = signal<{ type: 'success' | 'error'; message: string } | null>(null);
 
   toggleExpand(activo: Activo): void {
     if (this.expandedActivoId() === activo.id) {
@@ -421,29 +369,73 @@ export class InventoryTableComponent {
     }
     if (this.admitsTelemetry(activo) && !this.telemetryMap()[activo.id]) {
       this.loadTelemetry(activo.id);
+      this.loadDeviceToken(activo.id);
     }
   }
 
   loadTelemetry(activoId: string): void {
     this.telemetryMap.update(map => ({
       ...map,
-      [activoId]: { loading: true, latest: map[activoId]?.latest ?? null }
+      [activoId]: {
+        loading: true,
+        latest: map[activoId]?.latest ?? null,
+        history: map[activoId]?.history ?? []
+      }
     }));
 
-    this.getTelemetryHistoryUC.execute(activoId).subscribe({
+    this.getTelemetryHistoryUC.execute(activoId, 200).subscribe({
       next: (logs) => {
         this.telemetryMap.update(map => ({
           ...map,
-          [activoId]: { loading: false, latest: logs.length > 0 ? logs[0] : null }
+          [activoId]: {
+            loading: false,
+            latest: logs.length > 0 ? logs[0] : null,
+            history: logs
+          }
         }));
       },
       error: () => {
         this.telemetryMap.update(map => ({
           ...map,
-          [activoId]: { loading: false, latest: null }
+          [activoId]: { loading: false, latest: null, history: [] }
         }));
       }
     });
+  }
+
+  loadDeviceToken(activoId: string): void {
+    this.getActivoDeviceTokensUC.execute(activoId).subscribe({
+      next: (tokens) => {
+        const active = tokens.find(t => t.status === 'ACTIVE') || null;
+        this.deviceTokenMap.update(map => ({ ...map, [activoId]: active }));
+      },
+      error: () => {}
+    });
+  }
+
+  openEnrollModal(activo: Activo): void {
+    this.enrollTarget.set({
+      id: activo.id,
+      placa: activo.placa,
+      tipoNombre: activo.tipoActivo?.nombre || this.typeMap[activo.tipoActivoId]?.label,
+      sedeNombre: activo.location?.nombre || this.locationMap[activo.locationId]?.nombre
+    });
+  }
+
+  onTokenChanged(): void {
+    const target = this.enrollTarget();
+    if (target) {
+      this.loadDeviceToken(target.id);
+    }
+  }
+
+  showModalNotice(notice: { type: 'success' | 'error'; message: string }): void {
+    this.modalNotice.set(notice);
+    setTimeout(() => {
+      if (this.modalNotice() === notice) {
+        this.modalNotice.set(null);
+      }
+    }, 3500);
   }
 
   admitsSoftware(activo: Activo): boolean {
@@ -461,17 +453,6 @@ export class InventoryTableComponent {
       return this.typeMap[activo.tipoActivoId]?.admiteTelemetria === true;
     }
     return this.admitsSoftware(activo);
-  }
-
-  isResolvedControversy(log: ActivoTelemetryLog): boolean {
-    return (
-      log.status === 'CONTROVERSIA_UBICACION' &&
-      (log.resolutionStatus === 'RESUELTA' || log.resolutionStatus === 'DESCARTADA')
-    );
-  }
-
-  isOpenControversy(log: ActivoTelemetryLog): boolean {
-    return log.status === 'CONTROVERSIA_UBICACION' && !this.isResolvedControversy(log);
   }
 
   loadSoftware(activoId: string): void {

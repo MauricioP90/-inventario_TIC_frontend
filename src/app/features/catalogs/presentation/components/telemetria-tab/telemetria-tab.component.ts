@@ -21,11 +21,12 @@ import {
   CONTROVERSY_RESOLUTION_LABELS,
   ResolveControversyModalComponent
 } from './resolve-controversy-modal.component';
+import { TelemetryFleetTableComponent } from './telemetry-fleet-table.component';
 
 @Component({
   selector: 'app-telemetria-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, ResolveControversyModalComponent],
+  imports: [CommonModule, FormsModule, ResolveControversyModalComponent, TelemetryFleetTableComponent],
   templateUrl: './telemetria-tab.component.html'
 })
 export class TelemetriaTabComponent implements OnInit {
@@ -42,6 +43,7 @@ export class TelemetriaTabComponent implements OnInit {
   tipos = signal<TipoActivo[]>([]);
   cargos = signal<Cargo[]>([]);
   controversies = signal<ActivoTelemetryLog[]>([]);
+  latestByActivo = signal<Record<string, ActivoTelemetryLog>>({});
   loading = signal(true);
   savingSettings = signal(false);
   togglingTipoId = signal<string | null>(null);
@@ -154,6 +156,7 @@ export class TelemetriaTabComponent implements OnInit {
           this.confirmAdminPassword = '';
         }
         this.controversies.set(overview.recentControversies || []);
+        this.latestByActivo.set(overview.latestByActivo || {});
       }
     });
   }
