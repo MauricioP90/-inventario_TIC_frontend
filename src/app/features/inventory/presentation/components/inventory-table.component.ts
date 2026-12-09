@@ -272,6 +272,25 @@ import { GetActivoTelemetryHistoryUseCase } from '../../application/use-cases/te
                                 <p class="text-xs text-slate-700 font-medium">
                                   {{ latestLog.observaciones }}
                                 </p>
+                                @if (latestLog.bateriaNivel !== null && latestLog.bateriaNivel !== undefined || latestLog.redTipo || latestLog.precisionMetros !== null && latestLog.precisionMetros !== undefined) {
+                                  <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                    @if (latestLog.bateriaNivel !== null && latestLog.bateriaNivel !== undefined) {
+                                      <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
+                                        🔋 {{ latestLog.bateriaNivel }}%{{ latestLog.bateriaCargando ? ' ⚡' : '' }}
+                                      </span>
+                                    }
+                                    @if (latestLog.redTipo) {
+                                      <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
+                                        📶 {{ latestLog.redTipo }}
+                                      </span>
+                                    }
+                                    @if (latestLog.precisionMetros !== null && latestLog.precisionMetros !== undefined) {
+                                      <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
+                                        🎯 ±{{ latestLog.precisionMetros }} m{{ latestLog.gpsProveedor ? ' (' + latestLog.gpsProveedor + ')' : '' }}
+                                      </span>
+                                    }
+                                  </div>
+                                }
                               </div>
 
                               <div class="flex items-center gap-2 shrink-0">

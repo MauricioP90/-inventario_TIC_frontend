@@ -26,6 +26,11 @@ export interface ActivoTelemetryLog {
   detectedLocationId?: string | null;
   detectedLocationName?: string | null;
   distanceKm?: number | null;
+  precisionMetros?: number | null;
+  gpsProveedor?: string | null;
+  bateriaNivel?: number | null;
+  bateriaCargando?: boolean | null;
+  redTipo?: string | null;
   status: TelemetryStatus;
   alertSent: boolean;
   notificationUuid?: string | null;
@@ -75,4 +80,9 @@ export interface RegisterHeartbeatDto {
   ipAddress?: string;
   toleranceKm?: number;
   forceAlert?: boolean;
+  precisionMetros?: number;
+  gpsProveedor?: string;
+  bateriaNivel?: number;
+  bateriaCargando?: boolean;
+  redTipo?: string;
 }

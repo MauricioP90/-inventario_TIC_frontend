@@ -443,6 +443,25 @@
                     </td>
                     <td class="px-5 py-3.5 text-xs text-rose-700 font-bold">
                       📡 {{ item.detectedLocationName || item.reportedCoords }}
+                      @if (item.precisionMetros !== null && item.precisionMetros !== undefined || item.bateriaNivel !== null && item.bateriaNivel !== undefined || item.redTipo) {
+                        <div class="flex flex-wrap items-center gap-1 mt-1 font-normal">
+                          @if (item.precisionMetros !== null && item.precisionMetros !== undefined) {
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                              🎯 ±{{ item.precisionMetros }}m{{ item.gpsProveedor ? ' (' + item.gpsProveedor + ')' : '' }}
+                            </span>
+                          }
+                          @if (item.bateriaNivel !== null && item.bateriaNivel !== undefined) {
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                              🔋 {{ item.bateriaNivel }}%{{ item.bateriaCargando ? '⚡' : '' }}
+                            </span>
+                          }
+                          @if (item.redTipo) {
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                              📶 {{ item.redTipo }}
+                            </span>
+                          }
+                        </div>
+                      }
                     </td>
                     <td class="px-5 py-3.5 text-center whitespace-nowrap">
                       <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
