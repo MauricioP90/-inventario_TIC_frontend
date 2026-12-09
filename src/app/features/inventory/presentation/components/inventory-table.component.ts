@@ -242,8 +242,9 @@ import { GetActivoTelemetryHistoryUseCase } from '../../application/use-cases/te
                               class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all"
                               [ngClass]="{
                                 'bg-emerald-50/50 border-emerald-200': latestLog.status === 'CONFORME',
+                                'bg-teal-50/60 border-teal-200': isResolvedControversy(latestLog),
                                 'bg-blue-50/50 border-blue-200': latestLog.status === 'EN_TRANSITO_AUTORIZADO',
-                                'bg-rose-50/70 border-rose-300': latestLog.status === 'CONTROVERSIA_UBICACION',
+                                'bg-rose-50/70 border-rose-300': isOpenControversy(latestLog),
                                 'bg-white border-slate-200': latestLog.status === 'SIN_COORDENADAS_SEDE'
                               }">
                               <div class="space-y-1">
@@ -256,7 +257,11 @@ import { GetActivoTelemetryHistoryUseCase } from '../../application/use-cases/te
                                     <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
                                       🔵 En Tránsito / Taller Autorizado ({{ latestLog.distanceKm ?? 0 }} km)
                                     </span>
-                                  } @else if (latestLog.status === 'CONTROVERSIA_UBICACION') {
+                                  } @else if (isResolvedControversy(latestLog)) {
+                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
+                                      ✅ Controversia {{ latestLog.resolutionStatus === 'DESCARTADA' ? 'Descartada' : 'Resuelta' }} ({{ latestLog.resolutionType || 'RESUELTA' }})
+                                    </span>
+                                  } @else if (isOpenControversy(latestLog)) {
                                     <span class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 animate-pulse">
                                       🚨 Controversia de Ubicación · Desviación de {{ latestLog.distanceKm }} km
                                     </span>
@@ -272,6 +277,11 @@ import { GetActivoTelemetryHistoryUseCase } from '../../application/use-cases/te
                                 <p class="text-xs text-slate-700 font-medium">
                                   {{ latestLog.observaciones }}
                                 </p>
+                                @if (isResolvedControversy(latestLog)) {
+                                  <p class="text-[11px] text-teal-700 font-medium">
+                                    Cierre registrado{{ latestLog.resolvedBy ? ' por ' + latestLog.resolvedBy : '' }}: "{{ latestLog.resolutionNotes || 'Regularizada en sistema' }}". En espera del próximo latido GPS en sede.
+                                  </p>
+                                }
                                 @if (latestLog.bateriaNivel !== null && latestLog.bateriaNivel !== undefined || latestLog.redTipo || latestLog.precisionMetros !== null && latestLog.precisionMetros !== undefined) {
                                   <div class="flex flex-wrap items-center gap-1.5 pt-1">
                                     @if (latestLog.bateriaNivel !== null && latestLog.bateriaNivel !== undefined) {
@@ -451,6 +461,17 @@ export class InventoryTableComponent {
       return this.typeMap[activo.tipoActivoId]?.admiteTelemetria === true;
     }
     return this.admitsSoftware(activo);
+  }
+
+  isResolvedControversy(log: ActivoTelemetryLog): boolean {
+    return (
+      log.status === 'CONTROVERSIA_UBICACION' &&
+      (log.resolutionStatus === 'RESUELTA' || log.resolutionStatus === 'DESCARTADA')
+    );
+  }
+
+  isOpenControversy(log: ActivoTelemetryLog): boolean {
+    return log.status === 'CONTROVERSIA_UBICACION' && !this.isResolvedControversy(log);
   }
 
   loadSoftware(activoId: string): void {
