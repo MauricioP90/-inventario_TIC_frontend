@@ -72,11 +72,8 @@ export interface TelemetryEnrollTarget {
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-900">
-                      Ticket QR de Un Solo Uso (ADR-010)
+                      Ticket QR de Un Solo Uso
                     </h4>
-                    <p class="text-[11px] text-slate-600 mt-0.5">
-                      Escanea desde la app móvil en el menú <strong>Administración TI ➔ Escanear QR de Enrolamiento</strong>.
-                    </p>
                   </div>
                   <button
                     type="button"
@@ -94,7 +91,7 @@ export interface TelemetryEnrollTarget {
                   </div>
                 } @else if (ticket(); as t) {
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-white rounded-xl p-4 border border-indigo-100 shadow-2xs">
-                    <div class="flex flex-col items-center justify-center gap-2">
+                    <div class="flex flex-col items-center justify-center">
                       @if (qrDataUrl()) {
                         <img
                           [src]="qrDataUrl()!"
@@ -102,12 +99,6 @@ export interface TelemetryEnrollTarget {
                           class="w-44 h-44 rounded-xl border border-slate-200 p-1.5 bg-white shadow-xs"
                         />
                       }
-                      <button
-                        type="button"
-                        (click)="copyText(t.qrPayload, 'Payload JSON QR copiado al portapapeles.')"
-                        class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 hover:underline cursor-pointer">
-                        📋 Copiar JSON QR
-                      </button>
                     </div>
 
                     <div class="space-y-3">
@@ -140,10 +131,6 @@ export interface TelemetryEnrollTarget {
                           </span>
                         }
                       </div>
-
-                      <p class="text-[11px] text-slate-500 leading-relaxed">
-                        Al completarse el canje en la tablet/celular, el servidor revocará automáticamente cualquier token anterior de esta placa.
-                      </p>
                     </div>
                   </div>
                 }

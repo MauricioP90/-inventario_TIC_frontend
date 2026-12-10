@@ -1,6 +1,5 @@
 import { Component, signal, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { TiposTabComponent } from '../../components/tipos-tab/tipos-tab.component';
 import { NotificacionesTabComponent } from '../../components/notificaciones-tab/notificaciones-tab.component';
 import { CargosTabComponent } from '../../components/cargos-tab/cargos-tab.component';
@@ -8,6 +7,7 @@ import { SoftwareTabComponent } from '../../components/software-tab/software-tab
 import { TelemetriaTabComponent } from '../../components/telemetria-tab/telemetria-tab.component';
 import { RolesPermisosTabComponent } from '../../components/roles-permisos-tab/roles-permisos-tab.component';
 import { RoleService } from '../../../../../core/auth/services/role.service';
+import { SwaggerSessionService } from '../../../../../core/auth/services/swagger-session.service';
 import { environment } from '../../../../../../environments/environment';
 
 @Component({
@@ -256,7 +256,7 @@ export class CatalogsComponent {
   @ViewChild('softwareTab') softwareTab?: SoftwareTabComponent;
 
   public roleService = inject(RoleService);
-  private http = inject(HttpClient);
+  private swaggerSessionService = inject(SwaggerSessionService);
   activeTab = signal<'tipos' | 'notificaciones' | 'cargos' | 'software' | 'telemetria' | 'roles'>('tipos');
 
   tiposCount = signal(0);
@@ -271,7 +271,7 @@ export class CatalogsComponent {
     const docsWin = window.open('about:blank', '_blank');
     this.openingSwagger.set(true);
 
-    this.http.post<{ launchPath: string }>(`${environment.apiUrl}/docs/session`, {}).subscribe({
+    this.swaggerSessionService.createSession().subscribe({
       next: (res) => {
         this.openingSwagger.set(false);
         const baseOrigin = environment.apiUrl.replace(/\/api\/?$/, '');

@@ -7,7 +7,6 @@ import { GetAllTiposUseCase } from '../../../application/use-cases/get-all-tipos
 import { UpdateTipoUseCase } from '../../../application/use-cases/update-tipo.use-case';
 import {
   ActivoTelemetryLog,
-  ControversyResolutionType,
   ResolveControversyDto
 } from '../../../../inventory/domain/models/telemetry.model';
 import {
@@ -17,16 +16,20 @@ import {
 } from '../../../../inventory/application/use-cases/telemetry.use-cases';
 import { Cargo } from '../../../../responsables/domain/models/cargo.model';
 import { GetAllCargosUseCase } from '../../../../responsables/application/use-cases/get-all-cargos.use-case';
-import {
-  CONTROVERSY_RESOLUTION_LABELS,
-  ResolveControversyModalComponent
-} from './resolve-controversy-modal.component';
+import { ResolveControversyModalComponent } from './resolve-controversy-modal.component';
 import { TelemetryFleetTableComponent } from './telemetry-fleet-table.component';
+import { TelemetryControversiesTableComponent } from './telemetry-controversies-table.component';
 
 @Component({
   selector: 'app-telemetria-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, ResolveControversyModalComponent, TelemetryFleetTableComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ResolveControversyModalComponent,
+    TelemetryFleetTableComponent,
+    TelemetryControversiesTableComponent
+  ],
   templateUrl: './telemetria-tab.component.html'
 })
 export class TelemetriaTabComponent implements OnInit {
@@ -52,11 +55,7 @@ export class TelemetriaTabComponent implements OnInit {
   showCargoModal = signal(false);
   searchCargoTerm = signal('');
 
-  // Paginación, Sub-tabs y Resolución de Controversias de Ubicación
-  controversyTab = signal<'PENDIENTE' | 'HISTORIAL'>('PENDIENTE');
-  controversySearchTerm = signal('');
-  controversyPageSize = signal(10);
-  controversyCurrentPage = signal(1);
+  // Resolución de Controversias de Ubicación
   controversyToResolve = signal<ActivoTelemetryLog | null>(null);
   resolvingControversy = signal(false);
 
@@ -76,49 +75,6 @@ export class TelemetriaTabComponent implements OnInit {
   filteredCargos = computed(() => {
     const term = this.searchCargoTerm().toLowerCase().trim();
     return this.cargos().filter(c => !term || c.nombre.toLowerCase().includes(term));
-  });
-
-  openControversiesCount = computed(() =>
-    this.controversies().filter(c => !c.resolutionStatus || c.resolutionStatus === 'PENDIENTE').length
-  );
-
-  resolvedControversiesCount = computed(() =>
-    this.controversies().filter(c => c.resolutionStatus === 'RESUELTA' || c.resolutionStatus === 'DESCARTADA').length
-  );
-
-  filteredControversies = computed(() => {
-    const tab = this.controversyTab();
-    const term = this.controversySearchTerm().toLowerCase().trim();
-    const list = this.controversies().filter(item => {
-      const isClosed = item.resolutionStatus === 'RESUELTA' || item.resolutionStatus === 'DESCARTADA';
-      return tab === 'PENDIENTE' ? !isClosed : isClosed;
-    });
-    if (!term) return list;
-    return list.filter(item =>
-      (item.placa || '').toLowerCase().includes(term) ||
-      (item.expectedLocationName || '').toLowerCase().includes(term) ||
-      (item.detectedLocationName || '').toLowerCase().includes(term) ||
-      (item.reportedCoords || '').toLowerCase().includes(term)
-    );
-  });
-
-  controversyTotalPages = computed(() =>
-    Math.max(Math.ceil(this.filteredControversies().length / this.controversyPageSize()), 1)
-  );
-
-  controversyStartIndex = computed(() => {
-    if (this.filteredControversies().length === 0) return 0;
-    return (this.controversyCurrentPage() - 1) * this.controversyPageSize() + 1;
-  });
-
-  controversyEndIndex = computed(() =>
-    Math.min(this.controversyCurrentPage() * this.controversyPageSize(), this.filteredControversies().length)
-  );
-
-  paginatedControversies = computed(() => {
-    const safePage = Math.min(this.controversyCurrentPage(), this.controversyTotalPages());
-    const start = (safePage - 1) * this.controversyPageSize();
-    return this.filteredControversies().slice(start, start + this.controversyPageSize());
   });
 
   ngOnInit(): void {
@@ -257,33 +213,6 @@ export class TelemetriaTabComponent implements OnInit {
     });
   }
 
-  onControversySearchChange(term: string): void {
-    this.controversySearchTerm.set(term);
-    this.controversyCurrentPage.set(1);
-  }
-
-  onControversyPageSizeChange(size: number): void {
-    this.controversyPageSize.set(size);
-    this.controversyCurrentPage.set(1);
-  }
-
-  prevControversyPage(): void {
-    if (this.controversyCurrentPage() > 1) {
-      this.controversyCurrentPage.update(p => p - 1);
-    }
-  }
-
-  nextControversyPage(): void {
-    if (this.controversyCurrentPage() < this.controversyTotalPages()) {
-      this.controversyCurrentPage.update(p => p + 1);
-    }
-  }
-
-  onControversyTabChange(tab: 'PENDIENTE' | 'HISTORIAL'): void {
-    this.controversyTab.set(tab);
-    this.controversyCurrentPage.set(1);
-  }
-
   openResolveModal(item: ActivoTelemetryLog): void {
     this.controversyToResolve.set(item);
   }
@@ -315,11 +244,6 @@ export class TelemetriaTabComponent implements OnInit {
 
   goToRegularizeMovement(item: ActivoTelemetryLog): void {
     this.router.navigate(['/movements'], { queryParams: { new: '1', search: item.placa } });
-  }
-
-  getResolutionLabel(type?: ControversyResolutionType | null): string {
-    if (!type) return 'Resuelta';
-    return CONTROVERSY_RESOLUTION_LABELS[type] || type;
   }
 }
 
