@@ -54,10 +54,10 @@ interface FleetRow {
           </div>
           <div>
             <h4 class="text-sm font-bold text-slate-800">
-              Flota Monitoreada y Enrolamiento Rápido (ADR-010)
+              Monitoreo y enrolamiento rápido
             </h4>
             <p class="text-[11px] text-slate-500">
-              Administra credenciales individuales <code class="font-mono">dtv1.</code> y genera códigos QR de un solo uso sin buscar equipo por equipo.
+              Administración de credenciales individuales y generación de códigos QR.
             </p>
           </div>
         </div>
