@@ -5,9 +5,9 @@ export const environment = {
     ? '/api'
     : (typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:3000/api` : 'http://localhost:3000/api'),
   keycloak: {
-    url: typeof window !== 'undefined'
+    url: typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
       ? `${window.location.protocol}//${window.location.hostname}:8180`
-      : 'http://localhost:8180',
+      : 'https://keycloak.flotalamacarena.com:7443',
     realm: 'Inventory-realm',
     clientId: 'inventory-backend'
   }
