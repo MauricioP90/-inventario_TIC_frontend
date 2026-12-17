@@ -1,11 +1,12 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MaintenanceReport } from '../../domain/models/maintenance.model';
+import { SecureFileDirective } from '../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-maintenance-timeline',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SecureFileDirective],
   template: `
     <div class="border-t border-slate-100 pt-4 space-y-3">
       <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wider">Línea de Tiempo del Mantenimiento</h4>
@@ -39,7 +40,7 @@ import { MaintenanceReport } from '../../domain/models/maintenance.model';
             <p class="text-xs font-bold text-purple-700">Escalado a Proveedor</p>
             <p class="text-[10px] text-slate-500 mt-0.5">Motivo: {{ report.motivoEscalacion }}</p>
             @if (report.soporteProveedorUrl) {
-              <a [href]="report.soporteProveedorUrl" target="_blank" class="text-[10px] text-indigo-600 font-bold block hover:underline">Ver cotización proveedor 📄</a>
+              <a [appSecureFile]="report.soporteProveedorUrl" class="text-[10px] text-indigo-600 font-bold block hover:underline">Ver cotización proveedor 📄</a>
             }
             <p class="text-[10px] text-slate-400">
               {{ report.fechaEscalacion | date:'short' }}
@@ -52,7 +53,7 @@ import { MaintenanceReport } from '../../domain/models/maintenance.model';
           <div class="relative">
             <div class="absolute -left-[30px] top-1.5 bg-red-500 rounded-full h-3 w-3 border-2 border-white"></div>
             <p class="text-xs font-bold text-red-700">Autorización Adjuntada</p>
-            <a [href]="report.soporteAutorizacionUrl" target="_blank" class="text-[10px] text-indigo-600 font-bold block hover:underline">Ver soporte de autorización 📄</a>
+            <a [appSecureFile]="report.soporteAutorizacionUrl" class="text-[10px] text-indigo-600 font-bold block hover:underline">Ver soporte de autorización 📄</a>
           </div>
         }
 

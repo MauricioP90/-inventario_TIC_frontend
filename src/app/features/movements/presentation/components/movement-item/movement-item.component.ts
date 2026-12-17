@@ -4,11 +4,12 @@ import { Movement, MovementStatus } from '../../../domain/models/movement.model'
 import { MovementTypePipe } from '../../../../../shared/pipes/movement-type.pipe';
 import { RoleService } from '../../../../../core/auth/services/role.service';
 import { getMovementStatusBadge, getMovementTypeBadgeClass } from '../../helpers/movement-ui.helpers';
+import { SecureFileDirective } from '../../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-movement-item',
   standalone: true,
-  imports: [CommonModule, MovementTypePipe],
+  imports: [CommonModule, MovementTypePipe, SecureFileDirective],
   template: `
     <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all group">
       <!-- Header: ID & Fecha -->
@@ -102,19 +103,19 @@ import { getMovementStatusBadge, getMovementTypeBadgeClass } from '../../helpers
           </p>
           <div class="flex flex-wrap gap-2">
             @if (movement.documentUrl) {
-              <a [href]="movement.documentUrl" target="_blank" title="Ver Comodato / Acta de Soporte"
+              <a [appSecureFile]="movement.documentUrl" title="Ver Comodato / Acta de Soporte"
                  class="text-[11px] font-bold text-violet-700 hover:text-violet-900 bg-white border border-violet-200 px-2 py-1 rounded-md transition-all flex items-center gap-1 shadow-2xs">
                 📋 Comodato/Acta ↗
               </a>
             }
             @if (movement.evidenceUrl) {
-              <a [href]="movement.evidenceUrl" target="_blank" title="Ver Guía/Soporte de Envío"
+              <a [appSecureFile]="movement.evidenceUrl" title="Ver Guía/Soporte de Envío"
                  class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-200 px-2 py-1 rounded-md transition-all flex items-center gap-1 shadow-2xs">
                 🚚 Soporte Envío ↗
               </a>
             }
             @if (movement.receivedEvidenceUrl) {
-              <a [href]="movement.receivedEvidenceUrl" target="_blank" title="Ver Acta/Soporte de Recepción"
+              <a [appSecureFile]="movement.receivedEvidenceUrl" title="Ver Acta/Soporte de Recepción"
                  class="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-white border border-emerald-200 px-2 py-1 rounded-md transition-all flex items-center gap-1 shadow-2xs">
                 📦 Soporte Recepción ↗
               </a>

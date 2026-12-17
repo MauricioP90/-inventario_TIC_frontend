@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Activo } from '../../../../features/inventory/domain/models/activo.model';
 import { FileUploadService } from '../../../../core/services/file-upload.service';
+import { SecureFileDirective } from '../../../directives/secure-file.directive';
 
 @Component({
   selector: 'app-activo-factura-section',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SecureFileDirective],
   template: `
     <div class="space-y-1.5">
       <label class="block text-sm font-medium text-slate-700">Factura / Soporte <span class="text-slate-400 text-xs font-normal">(opcional)</span></label>
@@ -22,7 +23,7 @@ import { FileUploadService } from '../../../../core/services/file-upload.service
             </div>
             <div class="truncate">
               <p class="text-xs font-bold text-slate-800 truncate">{{ fileName || 'Factura cargada' }}</p>
-              <a [href]="facturaUrl" target="_blank" class="text-[11px] text-emerald-700 hover:underline font-semibold flex items-center gap-1 mt-0.5">
+              <a [appSecureFile]="facturaUrl" class="text-[11px] text-emerald-700 hover:underline font-semibold flex items-center gap-1 mt-0.5">
                 Ver / Descargar archivo
                 <svg class="w-3 h-3 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />

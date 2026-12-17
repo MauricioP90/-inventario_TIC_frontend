@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { Movement } from '../../../../domain/models/movement.model';
 import { Responsable } from '../../../../../responsables/domain/models/responsable.model';
 import { Location } from '../../../../../locations/domain/models/location.model';
+import { SecureFileDirective } from '../../../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-movement-receive-view',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SecureFileDirective],
   template: `
     <div class="space-y-4" *ngIf="movement">
       <!-- Selector de responsable receptor -->
@@ -43,13 +44,13 @@ import { Location } from '../../../../../locations/domain/models/location.model'
           <p class="text-[10px] text-slate-500 uppercase font-bold">Documentos del Traslado:</p>
           <div class="flex flex-wrap gap-2">
             @if (movement.documentUrl) {
-              <a [href]="movement.documentUrl" target="_blank"
+              <a [appSecureFile]="movement.documentUrl"
                  class="text-xs font-semibold text-violet-700 hover:text-violet-900 bg-white border border-violet-200 px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-2xs">
                 📋 Ver Comodato / Acta ↗
               </a>
             }
             @if (movement.evidenceUrl) {
-              <a [href]="movement.evidenceUrl" target="_blank"
+              <a [appSecureFile]="movement.evidenceUrl"
                  class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-200 px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-2xs">
                 🚚 Ver Guía de Envío ↗
               </a>
@@ -73,7 +74,7 @@ import { Location } from '../../../../../locations/domain/models/location.model'
               </div>
               <div class="truncate">
                 <p class="text-xs font-bold text-slate-800 truncate">{{ fileName || 'Soporte de recepción cargado' }}</p>
-                <a [href]="evidenceUrl" target="_blank" class="text-[11px] text-emerald-700 hover:underline font-semibold flex items-center gap-1 mt-0.5">
+                <a [appSecureFile]="evidenceUrl" class="text-[11px] text-emerald-700 hover:underline font-semibold flex items-center gap-1 mt-0.5">
                   Ver / Descargar archivo ↗
                 </a>
               </div>

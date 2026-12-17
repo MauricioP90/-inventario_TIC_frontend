@@ -1,11 +1,12 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { SecureFileDirective } from '../../../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-movement-dispatch-view',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SecureFileDirective],
   template: `
     <div class="space-y-4">
       <!-- 1. GUÍA DE ENVÍO / TRANSPORTE (evidenceUrl) -->
@@ -25,7 +26,7 @@ import { FormsModule } from '@angular/forms';
               </div>
               <div class="truncate">
                 <p class="text-xs font-bold text-slate-800 truncate">{{ fileName || 'Guía de transporte adjunta' }}</p>
-                <a [href]="evidenceUrl" target="_blank" class="text-[11px] text-indigo-600 hover:underline font-semibold flex items-center gap-1 mt-0.5">
+                <a [appSecureFile]="evidenceUrl" class="text-[11px] text-indigo-600 hover:underline font-semibold flex items-center gap-1 mt-0.5">
                   Ver / Descargar guía ↗
                 </a>
               </div>
@@ -81,7 +82,7 @@ import { FormsModule } from '@angular/forms';
               </div>
               <div class="truncate">
                 <p class="text-xs font-bold text-slate-800 truncate">{{ docFileName || 'Comodato / Acta adjunta' }}</p>
-                <a [href]="documentUrl" target="_blank" class="text-[11px] text-violet-600 hover:underline font-semibold flex items-center gap-1 mt-0.5">
+                <a [appSecureFile]="documentUrl" class="text-[11px] text-violet-600 hover:underline font-semibold flex items-center gap-1 mt-0.5">
                   Ver / Descargar documento ↗
                 </a>
               </div>

@@ -17,11 +17,12 @@ import {
   TelemetryEnrollModalComponent,
   TelemetryEnrollTarget
 } from '../../../../shared/components/telemetry-enroll-modal/telemetry-enroll-modal.component';
+import { SecureFileDirective } from '../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-inventory-table',
   standalone: true,
-  imports: [CommonModule, RouterModule, ActivoTelemetryPanelComponent, TelemetryEnrollModalComponent],
+  imports: [CommonModule, RouterModule, ActivoTelemetryPanelComponent, TelemetryEnrollModalComponent, SecureFileDirective],
   template: `
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
       <table class="w-full text-sm">
@@ -69,8 +70,7 @@ import {
                     </span>
                     @if (activo.facturaUrl) {
                       <a 
-                        [href]="activo.facturaUrl" 
-                        target="_blank" 
+                        [appSecureFile]="activo.facturaUrl" 
                         title="Ver Factura Adjunta"
                         class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/80 px-2 py-0.5 rounded-md transition-all">
                         📄 Factura

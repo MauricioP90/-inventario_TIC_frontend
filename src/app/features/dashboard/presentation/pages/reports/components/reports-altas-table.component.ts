@@ -1,11 +1,12 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Activo } from '../../../../../inventory/domain/models/activo.model';
+import { SecureFileDirective } from '../../../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-reports-altas-table',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SecureFileDirective],
   template: `
     <div class="overflow-x-auto">
       <table class="w-full text-left text-xs text-slate-600 divide-y divide-slate-200">
@@ -53,7 +54,7 @@ import { Activo } from '../../../../../inventory/domain/models/activo.model';
               <!-- Factura -->
               <td class="px-6 py-4 whitespace-nowrap">
                 @if (a.facturaUrl) {
-                  <a [href]="a.facturaUrl" target="_blank" title="Ver Factura"
+                  <a [appSecureFile]="a.facturaUrl" title="Ver Factura"
                      class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded transition-all">
                     📄 Factura ↗
                   </a>

@@ -1,10 +1,11 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { SecureFileDirective } from '../../../directives/secure-file.directive';
 
 @Component({
   selector: 'app-activo-history-section',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SecureFileDirective],
   template: `
     <div class="space-y-5">
       <!-- Historial de Mantenimientos -->
@@ -97,7 +98,7 @@ import { CommonModule } from '@angular/common';
 
                 <div class="flex items-center justify-between text-[10px] pt-1 border-t border-slate-100">
                   @if (audit.previousFacturaUrl) {
-                    <a [href]="audit.previousFacturaUrl" target="_blank" class="text-indigo-600 font-bold hover:underline inline-flex items-center gap-1">
+                    <a [appSecureFile]="audit.previousFacturaUrl" class="text-indigo-600 font-bold hover:underline inline-flex items-center gap-1">
                       📄 Ver Factura Anterior ↗
                     </a>
                   } @else {

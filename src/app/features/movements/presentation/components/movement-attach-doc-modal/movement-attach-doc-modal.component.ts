@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { FileUploadService } from '../../../../../core/services/file-upload.service';
 import { Movement } from '../../../domain/models/movement.model';
 import { MovementRepository } from '../../../domain/repositories/movement.repository';
+import { SecureFileDirective } from '../../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-movement-attach-doc-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SecureFileDirective],
   template: `
     @if (isOpen && movement) {
       <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
@@ -60,7 +61,7 @@ import { MovementRepository } from '../../../domain/repositories/movement.reposi
                     </div>
                     <div class="truncate">
                       <p class="text-xs font-bold text-slate-800 truncate">{{ attachDocFileName() || 'Comodato / Acta adjunta' }}</p>
-                      <a [href]="attachDocUrl()" target="_blank" class="text-[11px] text-violet-600 hover:underline font-semibold flex items-center gap-1 mt-0.5">
+                      <a [appSecureFile]="attachDocUrl()" class="text-[11px] text-violet-600 hover:underline font-semibold flex items-center gap-1 mt-0.5">
                         Ver / Descargar documento ↗
                       </a>
                     </div>
@@ -113,7 +114,7 @@ import { MovementRepository } from '../../../domain/repositories/movement.reposi
                     </div>
                     <div class="truncate">
                       <p class="text-xs font-bold text-slate-800 truncate">{{ attachReceivedFileName() || 'Soporte de recepción adjunto' }}</p>
-                      <a [href]="attachReceivedEvidenceUrl()" target="_blank" class="text-[11px] text-emerald-600 hover:underline font-semibold flex items-center gap-1 mt-0.5">
+                      <a [appSecureFile]="attachReceivedEvidenceUrl()" class="text-[11px] text-emerald-600 hover:underline font-semibold flex items-center gap-1 mt-0.5">
                         Ver / Descargar evidencia ↗
                       </a>
                     </div>

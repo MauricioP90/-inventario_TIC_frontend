@@ -1,11 +1,12 @@
 import { Component, Input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Movement, MOVEMENT_TYPE_LABELS, MovementStatus } from '../../../../../movements/domain/models/movement.model';
+import { SecureFileDirective } from '../../../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-reports-movements-table',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SecureFileDirective],
   template: `
     <div class="overflow-x-auto">
       <table class="w-full text-left text-xs text-slate-600 divide-y divide-slate-200">
@@ -109,19 +110,19 @@ import { Movement, MOVEMENT_TYPE_LABELS, MovementStatus } from '../../../../../m
                 @if (m.documentUrl || m.evidenceUrl || m.receivedEvidenceUrl) {
                   <div class="flex flex-col gap-1">
                     @if (m.documentUrl) {
-                      <a [href]="m.documentUrl" target="_blank" title="Ver Comodato / Acta de Soporte"
+                      <a [appSecureFile]="m.documentUrl" title="Ver Comodato / Acta de Soporte"
                          class="inline-flex items-center gap-1 text-[10px] font-bold bg-violet-50 text-violet-700 hover:bg-violet-100 border border-violet-200 px-2 py-0.5 rounded transition-all">
                         📋 Comodato ↗
                       </a>
                     }
                     @if (m.evidenceUrl) {
-                      <a [href]="m.evidenceUrl" target="_blank" title="Ver Soporte Envío"
+                      <a [appSecureFile]="m.evidenceUrl" title="Ver Soporte Envío"
                          class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded transition-all">
                         🚚 Envío ↗
                       </a>
                     }
                     @if (m.receivedEvidenceUrl) {
-                      <a [href]="m.receivedEvidenceUrl" target="_blank" title="Ver Soporte Recepción"
+                      <a [appSecureFile]="m.receivedEvidenceUrl" title="Ver Soporte Recepción"
                          class="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded transition-all">
                         📦 Recepción ↗
                       </a>

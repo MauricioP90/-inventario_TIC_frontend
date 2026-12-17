@@ -8,11 +8,12 @@ import {
   getMovementTypeLabel,
   isMissingSignedSupport
 } from '../../helpers/movement-ui.helpers';
+import { SecureFileDirective } from '../../../../../shared/directives/secure-file.directive';
 
 @Component({
   selector: 'app-movement-table',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SecureFileDirective],
   template: `
     <div class="bg-white rounded-t-2xl border border-slate-200/80 shadow-xs overflow-hidden">
       <div class="overflow-x-auto">
@@ -121,19 +122,19 @@ import {
                 <td class="py-3 px-4 align-top whitespace-nowrap">
                   <div class="flex flex-wrap items-center gap-1">
                     @if (mov.documentUrl) {
-                      <a [href]="mov.documentUrl" target="_blank" title="Ver Comodato / Acta / Denuncio"
+                      <a [appSecureFile]="mov.documentUrl" title="Ver Comodato / Acta / Denuncio"
                          class="px-1.5 py-1 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-md text-[10px] font-bold">
                         📋 Acta
                       </a>
                     }
                     @if (mov.evidenceUrl) {
-                      <a [href]="mov.evidenceUrl" target="_blank" title="Ver Soporte de Envío"
+                      <a [appSecureFile]="mov.evidenceUrl" title="Ver Soporte de Envío"
                          class="px-1.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md text-[10px] font-bold">
                         🚚 Guía
                       </a>
                     }
                     @if (mov.receivedEvidenceUrl) {
-                      <a [href]="mov.receivedEvidenceUrl" target="_blank" title="Ver Soporte de Recepción"
+                      <a [appSecureFile]="mov.receivedEvidenceUrl" title="Ver Soporte de Recepción"
                          class="px-1.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-bold">
                         📦 Rec.
                       </a>
